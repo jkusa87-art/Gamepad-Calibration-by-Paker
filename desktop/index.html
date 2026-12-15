@@ -69,6 +69,7 @@ canvas{width:100%;height:auto;aspect-ratio:1;border-radius:12px;background:var(-
 .bar.axis>div{position:absolute;width:6px;margin-left:-3px;border-radius:3px}
 .lbl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin:8px 0 3px}
 .btns{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px}
+.btns[hidden]{display:none}
 .btns span{display:grid;place-items:center;height:38px;border-radius:8px;border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--mute);background:var(--soft)}
 .btns span.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .stat{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:14px}
@@ -79,112 +80,213 @@ canvas{width:100%;height:auto;aspect-ratio:1;border-radius:12px;background:var(-
 textarea{width:100%;min-height:150px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:10px;font:13px/1.4 ui-monospace,Consolas,monospace}
 footer{padding:28px 0 48px;color:var(--mute);font-size:14px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- panel (układ aplikacji) ---- */
+body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(#fdeedd,#2a2118),transparent 70%) no-repeat;min-height:100vh}
+.app{max-width:1240px;margin:0 auto;padding:0 max(3vw,14px) 40px}
+.topbar{display:flex;gap:14px 20px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:18px 0 14px}
+.topbar .brandrow{align-items:center}
+.topbar .logo{width:56px;height:56px;border-radius:14px}
+.topbar h1{font-size:clamp(22px,3vw,30px);font-weight:800;letter-spacing:-.01em}
+.topbar h1 small{font-size:.5em;margin-left:4px;vertical-align:.4em}
+.topbar p.sub{margin:2px 0 0;font-size:14px;font-weight:600;color:var(--mute)}
+.plat{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0 14px}
+.plat button{display:flex;gap:10px;align-items:center;justify-content:center;min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+.plat button svg{width:26px;height:26px;fill:currentColor}
+.plat button[aria-pressed=true]{border-color:var(--brand);box-shadow:0 0 0 3px light-dark(rgba(240,138,36,.18),rgba(243,154,63,.25));color:var(--brand-ink)}
+.plat button.det::after{content:"";width:9px;height:9px;border-radius:50%;background:#4cc35f}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.tile small{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.tile b{display:block;font-size:17px;font-weight:800;margin-top:2px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tile b.ok{color:var(--ok)}
+.tabs{display:flex;gap:4px;border-bottom:1.5px solid var(--line);margin:4px 0 18px;overflow-x:auto}
+.tabs button{flex:none;padding:12px 18px;border:0;border-bottom:3px solid transparent;margin-bottom:-1.5px;background:none;color:var(--mute);font-weight:700;font-size:16px;cursor:pointer;border-radius:10px 10px 0 0}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--brand-ink);border-bottom-color:var(--brand)}
+.panel[hidden]{display:none}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.cols3{display:grid;grid-template-columns:260px minmax(0,1fr) 300px;gap:16px;align-items:start}
+@media(max-width:1000px){.cols,.cols3{grid-template-columns:1fr}.plat{grid-template-columns:repeat(2,1fr)}}
+.card h3{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pad{width:100%;height:auto;display:block}
+.pad .body{fill:var(--soft);stroke:var(--line);stroke-width:3}
+.pad .k{fill:var(--panel);stroke:var(--mute);stroke-width:2;transition:fill .05s}
+.pad .k.on{fill:var(--brand);stroke:var(--brand)}
+.pad .t{fill:var(--mute);font:700 15px system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.pad .k.on+.t,.pad .t.on{fill:#fff}
+.pad .ring{fill:none;stroke:var(--line);stroke-width:2}
+.pad .fill{fill:var(--brand)}
+.steplist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.steplist li{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);font-weight:600}
+.steplist li i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-style:normal;font-size:14px;font-weight:800;color:var(--mute)}
+.steplist li.act{border-color:var(--brand);background:light-dark(#fdf0e2,#3a2a18)}
+.steplist li.act i{border-color:var(--brand);color:var(--brand-ink)}
+.steplist li.done i{background:var(--ok);border-color:var(--ok);color:#fff}
+.caps{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.cap{padding:5px 11px;border-radius:99px;font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--soft)}
+.cap.y{color:var(--ok);border-color:currentColor}.cap.n{color:var(--mute);text-decoration:line-through}
+.hist{display:flex;gap:6px;flex-wrap:wrap;min-height:38px}
+.hist span{padding:5px 10px;border-radius:8px;background:var(--soft);border:1px solid var(--line);font-weight:700;font-size:13px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.card{box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.trails{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.trails canvas{aspect-ratio:1}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 </style>
 </head>
 <body>
-<header><div class="wrap">
-  <div class="brandrow"><img class="logo" src="assets/icon.svg" alt="" width="72" height="72">
+<div class="app">
+<div class="topbar">
+  <div class="brandrow"><img class="logo" src="assets/icon.svg" alt="" width="56" height="56">
   <div>
     <h1>Gamepad <small>Calibration</small> <span class="by">by Paker</span></h1>
     <p class="sub" data-t="sub">Test i kalibracja padów Xbox, PlayStation i Switch</p>
-    <p data-t="tag">Sprawdź drift, martwą strefę, zakres drążków i triggery. Wynik zapisujesz jako profil kalibracji. Wszystko działa w przeglądarce, bez instalowania sterowników.</p>
   </div></div>
   <div class="hr">
     <span class="lang" role="group" aria-label="Język / Language"><button data-lang="pl" aria-pressed="true">PL</button><button data-lang="en" aria-pressed="false">EN</button></span>
     <span class="chip" id="chip"><i></i><span id="chipTxt"></span></span>
     <button class="btn" id="installBtn" hidden data-t="install">Zainstaluj aplikację</button>
   </div>
-</div></header>
-<nav class="steps"><div class="wrap">
-  <a href="#s1" data-t="n1">1. Połącz pad</a><a href="#s2" data-t="n2">2. Test na żywo</a><a href="#s3" data-t="n3">3. Kalibracja</a><a href="#s3b" data-t="n3b">3b. Zapis w padzie</a><a href="#s4" data-t="n4">4. Profil i eksport</a>
-</div></nav>
-<main>
-<section id="s1"><div class="wrap">
-  <h2><span class="num">1</span><span data-t="h1">Połącz pad</span></h2>
-  <p class="lead" data-t="l1">Podłącz pad kablem USB albo przez Bluetooth, a potem naciśnij na nim dowolny przycisk. Przeglądarka pokazuje pada dopiero po naciśnięciu.</p>
-  <div class="grid2">
-    <div class="card"><ol class="how" data-t="how">
-      <li><b>Xbox 360 / One / Series:</b> kabel USB lub Bluetooth (Windows, Android, Linux, macOS).</li>
-      <li><b>PS3:</b> kabel USB. Na Windows bywa potrzebny sterownik (np. DsHidMini), przeglądarka widzi go wtedy jako Xbox.</li>
-      <li><b>PS4 / PS5:</b> kabel USB lub Bluetooth (przytrzymaj PS + Share/Create do migania).</li>
-      <li><b>Switch Pro, 8BitDo, Logitech i inne:</b> zwykle działają od razu.</li>
-    </ol></div>
-    <div class="card">
-      <h3 data-t="padsel">Wybrany pad</h3>
-      <select id="padSel" aria-label="Pad" style="width:100%"></select>
-      <div class="stat" style="margin-top:12px" id="padInfo"></div>
-      <div class="row"><button class="btn" id="rumble" data-t="rumble">Test wibracji</button></div>
-    </div>
-  </div>
-</div></section>
+</div>
 
-<section id="s2"><div class="wrap">
-  <h2><span class="num">2</span><span data-t="h2">Test na żywo</span></h2>
-  <p class="lead" data-t="l2">Zobacz, jak pad reaguje. Zielony punkt to wartość surowa, pomarańczowy to wartość po zastosowaniu Twojego profilu kalibracji.</p>
-  <div class="grid2">
-    <div class="card"><h3 data-t="ls">Lewy drążek</h3><canvas id="cvL" width="360" height="360"></canvas><div class="stat" id="stL"></div></div>
-    <div class="card"><h3 data-t="rs">Prawy drążek</h3><canvas id="cvR" width="360" height="360"></canvas><div class="stat" id="stR"></div></div>
-    <div class="card"><h3 data-t="trg">Triggery</h3>
+<div class="plat" id="plat" role="group" aria-label="Platforma">
+  <button data-p="ps" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.9 2v17.6l4 1.3V5.6c0-.7.3-1.2.8-1 .7.2.8.9.8 1.6v6.6c2.4 1.2 4.2 0 4.2-3.1 0-3.2-1.1-4.7-4.4-5.8A24 24 0 0 0 8.9 2zM2 17.5c-.9.7-.8 1.6.9 2.1 1.8.6 3.800.8 5.700.5l.1-.1v-1.9l-3.300 1.200c-.7.200-.8-.1-.3-.4l3.600-1.300v-1.900l-5.300 1.900c-.9.3-1.400.9-1.400 1.900zM21.300 16.500c-1-.7-2.700-.9-3.900-.8l-3.100.9v2l3.300-1.200c.7-.3.800 0 .3.300l-3.600 1.300v1.900l5.800-2.100c.700-.3 1.200-1 1.200-1.800 0-.5-.2-.5-.0-.5z"/></svg>PlayStation</button>
+  <button data-p="xbox" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2c1.800 0 3.400.6 4.700 1.600-1.700 1-3.600 3-4.700 4.900-1.100-1.900-3-3.900-4.700-4.900A8 8 0 0 1 12 4zM5.500 7.200c1.700 1.200 4.200 4.200 5.800 7.500l.7 1.300-.7 1c-1.300 1.700-2.800 2.700-3.700 3A8 8 0 0 1 4 12c0-1.800.6-3.500 1.500-4.800zm13 0A8 8 0 0 1 20 12c0 2.200-.9 4.200-2.400 5.600-.9-.3-2.400-1.300-3.700-3l-.7-1 .7-1.300c1.600-3.300 4.100-6.300 5.800-7.500z"/></svg>Xbox</button>
+  <button data-p="nin" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h3.500v18H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm1.700 2.500a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400zM13.500 3H17a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-3.500V3zm2.800 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>Nintendo</button>
+  <button data-p="oth" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.500 6h9A5.500 5.500 0 0 1 22 11.500v1A5.500 5.500 0 0 1 16.500 18c-1.500 0-2.400-.7-3.200-1.500h-2.600C9.900 17.300 9 18 7.500 18A5.500 5.500 0 0 1 2 12.500v-1A5.500 5.500 0 0 1 7.500 6zM7 9v1.500H5.500V12H7v1.500h1.500V12H10v-1.500H8.500V9H7zm9.500.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm2 2.500a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg><span data-t="pOther">Inne</span></button>
+</div>
+
+<div class="tiles">
+  <div class="tile"><small data-t="tConn">Połączenie</small><b id="tConn">–</b></div>
+  <div class="tile"><small data-t="tPad">Pad</small><b id="tPad">–</b></div>
+  <div class="tile"><small data-t="tPoll">Odświeżanie</small><b id="tPoll">–</b></div>
+  <div class="tile"><small data-t="tTime">Czas połączenia</small><b id="tTime">–</b></div>
+  <div class="tile"><small data-t="tProf">Profil</small><b id="tProf">–</b></div>
+</div>
+
+<div role="tablist" class="tabs" id="tabs">
+  <button role="tab" data-tab="test" aria-selected="true" data-t="tbTest">Test na żywo</button>
+  <button role="tab" data-tab="cal" aria-selected="false" data-t="tbCal">Kalibracja</button>
+  <button role="tab" data-tab="hw" aria-selected="false" data-t="tbHw">Zapis w padzie (PS4/PS5)</button>
+  <button role="tab" data-tab="prof" aria-selected="false" data-t="tbProf">Profil i eksport</button>
+  <button role="tab" data-tab="help" aria-selected="false" data-t="tbHelp">Podłączanie</button>
+</div>
+
+<main>
+<!-- TEST -->
+<div class="panel" id="p-test">
+  <div class="cols">
+    <div class="card"><h3><span data-t="ctl">Pad na żywo</span><span class="pills" style="margin:0"><button class="btn sm" id="rumble" data-t="rumble">Test wibracji</button></span></h3>
+      <svg class="pad" viewBox="0 0 520 330" role="img" aria-label="Pad">
+        <path class="body" d="M135 78C95 78 66 118 46 205c-14 62 4 100 40 100 30 0 44-30 78-56h192c34 26 48 56 78 56 36 0 54-38 40-100-20-87-49-127-89-127z"/>
+        <rect class="k" data-b="4" x="105" y="50" width="96" height="22" rx="11"/><rect class="k" data-b="5" x="319" y="50" width="96" height="22" rx="11"/>
+        <rect class="ring" x="105" y="14" width="96" height="26" rx="8"/><rect class="fill" id="fLT" x="105" y="14" width="0" height="26" rx="8"/>
+        <rect class="ring" x="319" y="14" width="96" height="26" rx="8"/><rect class="fill" id="fRT" x="319" y="14" width="0" height="26" rx="8"/>
+        <circle class="ring" cx="150" cy="135" r="38"/><circle class="k" data-b="10" id="thL" cx="150" cy="135" r="24"/>
+        <circle class="ring" cx="318" cy="218" r="38"/><circle class="k" data-b="11" id="thR" cx="318" cy="218" r="24"/>
+        <rect class="k" data-b="12" x="199" y="172" width="26" height="26" rx="5"/><rect class="k" data-b="13" x="199" y="226" width="26" height="26" rx="5"/>
+        <rect class="k" data-b="14" x="172" y="199" width="26" height="26" rx="5"/><rect class="k" data-b="15" x="226" y="199" width="26" height="26" rx="5"/>
+        <circle class="k" data-b="8" cx="228" cy="130" r="9"/><circle class="k" data-b="9" cx="292" cy="130" r="9"/><circle class="k" data-b="16" cx="260" cy="96" r="15"/>
+        <circle class="k" data-b="0" cx="372" cy="168" r="19"/><text class="t" id="fb0" x="372" y="168">A</text>
+        <circle class="k" data-b="1" cx="406" cy="134" r="19"/><text class="t" id="fb1" x="406" y="134">B</text>
+        <circle class="k" data-b="2" cx="338" cy="134" r="19"/><text class="t" id="fb2" x="338" y="134">X</text>
+        <circle class="k" data-b="3" cx="372" cy="100" r="19"/><text class="t" id="fb3" x="372" y="100">Y</text>
+      </svg>
       <div class="lbl"><span>LT</span><span id="vLT">0.00</span></div><div class="bar"><div id="bLT"></div></div>
       <div class="lbl"><span>RT</span><span id="vRT">0.00</span></div><div class="bar"><div id="bRT"></div></div>
-      <h3 style="margin-top:18px" data-t="btn">Przyciski</h3><div class="btns" id="btns"></div>
+      <div class="btns" id="btns" hidden></div>
+      <h3 style="margin-top:16px"><span data-t="hist">Historia przycisków</span><button class="btn sm" id="histClr" data-t="clear">Wyczyść</button></h3><div class="hist" id="hist"></div>
     </div>
-    <div class="card"><h3 data-t="raw">Surowe osie</h3><div id="axes"></div></div>
+    <div style="display:grid;gap:16px">
+      <div class="card"><h3><span data-t="sticks">Drążki</span><button class="btn sm" id="trClr" data-t="clearTr">Wyczyść ślad</button></h3>
+        <div class="trails"><div><div class="lbl"><span data-t="ls">Lewy drążek</span></div><canvas id="cvL" width="360" height="360"></canvas><div class="stat" id="stL"></div></div>
+        <div><div class="lbl"><span data-t="rs">Prawy drążek</span></div><canvas id="cvR" width="360" height="360"></canvas><div class="stat" id="stR"></div></div></div>
+        <div class="legend"><span><i style="background:#4cc35f"></i><span data-t="lgRaw">surowa wartość</span></span><span><i style="background:#f08a24"></i><span data-t="lgCal">po profilu</span></span><span><i style="background:rgba(240,138,36,.5)"></i><span data-t="lgTr">ślad ruchu</span></span></div>
+      </div>
+      <div class="card"><h3 data-t="raw">Surowe osie</h3><div id="axes"></div>
+        <div class="pills"><button class="btn sm" data-vib="strong" data-t="vS">Silnik mocny</button><button class="btn sm" data-vib="weak" data-t="vW">Silnik słaby</button><button class="btn sm" data-vib="both" data-t="vB">Oba silniki</button></div>
+      </div>
+      <div class="info"><b class="k" data-t="drift">Jak czytać drift</b><span data-t="driftTxt"></span></div>
+    </div>
   </div>
-  <div class="info"><b class="k" data-t="drift">Jak czytać drift</b><span data-t="driftTxt">Gdy drążki są puszczone, wartość powinna być bliska 0,00. Odchyłka powyżej 0,05 to drift. Jeśli jest większa niż 0,15, pad zwykle wymaga czyszczenia lub wymiany modułu drążka.</span></div>
-</div></section>
+</div>
 
-<section id="s3"><div class="wrap">
-  <h2><span class="num">3</span><span data-t="h3">Kalibracja</span></h2>
-  <p class="lead" data-t="l3">Kreator mierzy środek, pełny zakres i martwą strefę obu drążków oraz zakres triggerów. Wynik to profil, który możesz zapisać i użyć w grach lub programach.</p>
-  <div class="card">
-    <div class="row"><b id="wizStep"></b></div>
-    <div class="msg" id="wizMsg"></div>
-    <div class="row"><button class="btn pri" id="wizGo" data-t="start">Rozpocznij kalibrację</button><button class="btn" id="wizCancel" data-t="cancel" hidden>Anuluj</button></div>
-    <div class="bar" style="margin-top:8px"><div id="wizBar"></div></div>
+<!-- KALIBRACJA -->
+<div class="panel" id="p-cal" hidden>
+  <div class="cols3">
+    <div class="card"><h3 data-t="steps">Kroki</h3>
+      <ol class="steplist" id="steplist"><li><i>1</i><span data-t="sp1">Środek drążków</span></li><li><i>2</i><span data-t="sp2">Zakres i okrągłość</span></li><li><i>3</i><span data-t="sp3">Triggery</span></li><li><i>4</i><span data-t="sp4">Profil gotowy</span></li></ol>
+    </div>
+    <div class="card"><h3 data-t="calT">Kreator kalibracji</h3>
+      <p class="lead" style="margin-top:0" data-t="l3">Kreator mierzy środek, pełny zakres i martwą strefę obu drążków oraz zakres triggerów.</p>
+      <div class="row"><b id="wizStep"></b></div>
+      <div class="msg" id="wizMsg"></div>
+      <div class="row"><button class="btn pri" id="wizGo" data-t="start">Rozpocznij kalibrację</button><button class="btn" id="wizCancel" data-t="cancel" hidden>Anuluj</button></div>
+      <div class="bar" style="margin-top:8px"><div id="wizBar"></div></div>
+    </div>
+    <div class="card"><h3 data-t="instr">Instrukcja</h3><div class="info" style="margin:0;border-left-width:4px"><span data-t="hwTxt"></span></div></div>
   </div>
-  <div class="info"><b class="k" data-t="hw">Ważne: co kalibracja zmienia</b><span data-t="hwTxt">Przeglądarka nie zapisuje nic w padzie. Kalibracja jest programowa: powstaje profil z poprawką środka, zakresu i martwej strefy. Sprzętowo, w samym padzie, da się kalibrować tylko niektóre modele (np. DualShock 4 i DualSense specjalnymi narzędziami). Windows ma też własny kalibrator: Win+R, wpisz joy.cpl, Właściwości, Ustawienia, Kalibruj.</span></div>
-</div></section>
+</div>
 
-<section id="s3b"><div class="wrap">
-  <h2><span class="num">3b</span><span data-t="h3b">Zapis kalibracji w padzie (PS4 / PS5)</span></h2>
-  <p class="lead" data-t="l3b">Dla DualShock 4 i DualSense kalibracja może zostać zapisana w pamięci samego pada (WebHID), więc działa we wszystkich grach i na każdym urządzeniu. Wymaga Chrome lub Edge i kabla USB.</p>
-  <div class="msg" data-t="warn3b">Uwaga: to zmienia ustawienia fabryczne pada. Kalibracji w trakcie nie da się cofnąć, a przerwanie jej (odłączenie kabla, zamknięcie strony) może rozkalibrować pad. Używaj tylko oryginalnych padów, z naładowaną baterią i kablem USB. Podróbki (klony) nie są obsługiwane. Na własną odpowiedzialność.</div>
-  <div class="card">
-    <div class="row"><label><input type="checkbox" id="hwOk"> <span data-t="hwAgree">Rozumiem ryzyko i chcę zapisać kalibrację w padzie</span></label></div>
-    <div class="row"><button class="btn pri" id="hwConn" data-t="hwConn">Połącz pad przez WebHID</button><span class="chip"><i id="hwDot"></i><span id="hwName">–</span></span></div>
-    <div class="msg" id="hwMsg" data-t="hwIdle">Najpierw połącz pad kablem USB i kliknij przycisk powyżej.</div>
-    <div class="row"><button class="btn" id="hwC" disabled data-t="hwC">A. Kalibruj środek drążków</button><button class="btn" id="hwR" disabled data-t="hwR">B. Kalibruj zakres drążków</button><button class="btn" id="hwNext" hidden data-t="next">Dalej</button><button class="btn pri" id="hwSave" disabled data-t="hwSave">C. Zapisz w padzie</button></div>
-    <div class="bar" style="margin-top:8px"><div id="hwBar"></div></div>
+<!-- ZAPIS W PADZIE -->
+<div class="panel" id="p-hw" hidden>
+  <div class="cols">
+    <div class="card"><h3 data-t="h3b">Zapis kalibracji w padzie (PS4 / PS5)</h3>
+      <p class="lead" style="margin-top:0" data-t="l3b"></p>
+      <div class="row"><label><input type="checkbox" id="hwOk"> <span data-t="hwAgree">Rozumiem ryzyko i chcę zapisać kalibrację w padzie</span></label></div>
+      <div class="row"><button class="btn pri" id="hwConn" data-t="hwConn">Połącz pad przez WebHID</button><span class="chip"><i id="hwDot"></i><span id="hwName">–</span></span></div>
+      <div class="msg" id="hwMsg" data-t="hwIdle">Najpierw połącz pad kablem USB i kliknij przycisk powyżej.</div>
+      <div class="row"><button class="btn" id="hwC" disabled data-t="hwC">A. Kalibruj środek drążków</button><button class="btn" id="hwR" disabled data-t="hwR">B. Kalibruj zakres drążków</button><button class="btn" id="hwNext" hidden data-t="next">Dalej</button><button class="btn pri" id="hwSave" disabled data-t="hwSave">C. Zapisz w padzie</button></div>
+      <div class="bar" style="margin-top:8px"><div id="hwBar"></div></div>
+    </div>
+    <div style="display:grid;gap:16px">
+      <div class="msg" data-t="warn3b"></div>
+      <div class="info" style="margin:0"><b class="k" data-t="hwOrder">Kolejność</b><span data-t="hwOrderTxt"></span></div>
+    </div>
   </div>
-  <div class="info"><b class="k" data-t="hwOrder">Kolejność</b><span data-t="hwOrderTxt">Zwykle wystarczy A (środek), a przy złym zakresie także B. Po każdej kalibracji kliknij C, aby zapisać trwale. Bez C zmiany mogą zniknąć po wyłączeniu pada. Pady Xbox nie mają takiej funkcji, tam służy profil programowy z kroku 3.</span></div>
-</div></section>
-<section id="s4"><div class="wrap">
-  <h2><span class="num">4</span><span data-t="h4">Profil i eksport</span></h2>
-  <div class="grid2">
+</div>
+
+<!-- PROFIL -->
+<div class="panel" id="p-prof" hidden>
+  <div class="cols">
     <div class="card"><h3 data-t="res">Wynik kalibracji</h3><div class="stat" id="resStat"></div>
       <div class="row"><button class="btn pri" id="dl" data-t="dl">Pobierz profil (.json)</button><button class="btn" id="cp" data-t="cp">Kopiuj kod JS</button><button class="btn" id="imp" data-t="imp">Wczytaj profil</button><button class="btn" id="clr" data-t="clr">Usuń profil</button></div>
       <input type="file" id="impF" accept=".json,application/json" hidden>
     </div>
     <div class="card"><h3 data-t="code">Kod do użycia w swoim programie</h3><textarea id="code" readonly spellcheck="false"></textarea></div>
   </div>
-</div></section>
+</div>
+
+<!-- PODŁĄCZANIE -->
+<div class="panel" id="p-help" hidden>
+  <div class="cols">
+    <div class="card"><h3 id="helpTitle">PlayStation</h3><div class="caps" id="caps"></div><p class="lead" style="margin:0" data-t="l1"></p><ol class="how" id="helpHow"></ol></div>
+    <div class="card"><h3 data-t="padsel">Wybrany pad</h3>
+      <select id="padSel" aria-label="Pad" style="width:100%"></select>
+      <div class="stat" style="margin-top:12px" id="padInfo"></div>
+    </div>
+  </div>
+</div>
 </main>
-<footer><div class="wrap"><span data-t="foot">Darmowy program z rodziny Paker, licencja GPL-3.0. Profil jest zapisywany tylko w tej przeglądarce.</span> · <a href="https://github.com/jkusa87-art/Gamepad-Calibration-by-Paker">GitHub</a></div></footer>
+<footer><div class="wrap" style="padding:0"><span data-t="foot">Darmowy program z rodziny Paker, licencja GPL-3.0. Profil jest zapisywany tylko w tej przeglądarce.</span> · <a href="https://github.com/jkusa87-art/Gamepad-Calibration-by-Paker">GitHub</a></div></footer>
+</div>
 
 <script>
-const T={pl:{sub:'Test i kalibracja padów Xbox, PlayStation i Switch',tag:'Sprawdź drift, martwą strefę, zakres drążków i triggery. Wynik zapisujesz jako profil kalibracji. Wszystko działa w przeglądarce, bez instalowania sterowników.',install:'Zainstaluj aplikację',n1:'1. Połącz pad',n2:'2. Test na żywo',n3:'3. Kalibracja',n4:'4. Profil i eksport',h1:'Połącz pad',l1:'Podłącz pad kablem USB albo przez Bluetooth, a potem naciśnij na nim dowolny przycisk. Przeglądarka pokazuje pada dopiero po naciśnięciu.',padsel:'Wybrany pad',rumble:'Test wibracji',h2:'Test na żywo',l2:'Zobacz, jak pad reaguje. Zielony punkt to wartość surowa, pomarańczowy to wartość po zastosowaniu Twojego profilu kalibracji.',ls:'Lewy drążek',rs:'Prawy drążek',trg:'Triggery',btn:'Przyciski',raw:'Surowe osie',drift:'Jak czytać drift',driftTxt:'Gdy drążki są puszczone, wartość powinna być bliska 0,00. Odchyłka powyżej 0,05 to drift. Jeśli jest większa niż 0,15, pad zwykle wymaga czyszczenia lub wymiany modułu drążka.',h3:'Kalibracja',l3:'Kreator mierzy środek, pełny zakres i martwą strefę obu drążków oraz zakres triggerów. Wynik to profil, który możesz zapisać i użyć w grach lub programach.',start:'Rozpocznij kalibrację',cancel:'Anuluj',next:'Dalej',finish:'Zakończ',hw:'Ważne: co kalibracja zmienia',hwTxt:'Przeglądarka nie zapisuje nic w padzie. Kalibracja jest programowa: powstaje profil z poprawką środka, zakresu i martwej strefy. Sprzętowo, w samym padzie, da się kalibrować tylko niektóre modele (np. DualShock 4 i DualSense specjalnymi narzędziami). Windows ma też własny kalibrator: Win+R, wpisz joy.cpl, Właściwości, Ustawienia, Kalibruj.',h4:'Profil i eksport',res:'Wynik kalibracji',dl:'Pobierz profil (.json)',cp:'Kopiuj kod JS',imp:'Wczytaj profil',clr:'Usuń profil',code:'Kod do użycia w swoim programie',n3b:'3b. Zapis w padzie',h3b:'Zapis kalibracji w padzie (PS4 / PS5)',l3b:'Dla DualShock 4 i DualSense kalibracja może zostać zapisana w pamięci samego pada (WebHID), więc działa we wszystkich grach i na każdym urządzeniu. Wymaga Chrome lub Edge i kabla USB.',warn3b:'Uwaga: to zmienia ustawienia fabryczne pada. Kalibracji w trakcie nie da się cofnąć, a przerwanie jej (odłączenie kabla, zamknięcie strony) może rozkalibrować pad. Używaj tylko oryginalnych padów, z naładowaną baterią i kablem USB. Podróbki (klony) nie są obsługiwane. Na własną odpowiedzialność.',hwAgree:'Rozumiem ryzyko i chcę zapisać kalibrację w padzie',hwConn:'Połącz pad przez WebHID',hwIdle:'Najpierw połącz pad kablem USB i kliknij przycisk powyżej.',hwC:'A. Kalibruj środek drążków',hwR:'B. Kalibruj zakres drążków',hwSave:'C. Zapisz w padzie',hwOrder:'Kolejność',hwOrderTxt:'Zwykle wystarczy A (środek), a przy złym zakresie także B. Po każdej kalibracji kliknij C, aby zapisać trwale. Bez C zmiany mogą zniknąć po wyłączeniu pada. Pady Xbox nie mają takiej funkcji, tam służy profil programowy z kroku 3.',hwNoHid:'Ta przeglądarka nie obsługuje WebHID. Użyj Chrome lub Edge na komputerze.',hwNoSupport:'Ten pad nie jest obsługiwany (tylko DualShock 4 i DualSense, nie Edge).',hwConnected:'Połączono. Pad gotowy do kalibracji.',hwNeedAgree:'Zaznacz najpierw, że rozumiesz ryzyko.',hwFail:'Błąd. Pad nie odpowiedział poprawnie (może to klon albo kabel jest zły). Nic nie zostało zapisane.',hwCStart:'Środek: puść oba drążki i kliknij Dalej. Pad zacznie kalibrację.',hwCPos:['Przechyl OBA drążki w lewy górny róg, puść je i kliknij Dalej.','Przechyl OBA drążki w prawy górny róg, puść je i kliknij Dalej.','Przechyl OBA drążki w lewy dolny róg, puść je i kliknij Dalej.','Przechyl OBA drążki w prawy dolny róg, puść je i kliknij Dalej.'],hwCDone:'Środek skalibrowany. Kliknij C, aby zapisać w padzie.',hwRStart:'Zakres: kliknij Dalej, potem obracaj oba drążki do oporu po całym obwodzie kilka razy.',hwRRun:'Obracaj oba drążki do oporu po całym obwodzie. Gdy skończysz, kliknij Dalej.',hwRDone:'Zakres skalibrowany. Kliknij C, aby zapisać w padzie.',hwSaving:'Zapisuję w pamięci pada… nie odłączaj kabla.',hwSaved:'Zapisano w padzie. Zrestartuj pad (przytrzymaj PS 10 s) i sprawdź w teście na żywo.',foot:'Darmowy program z rodziny Paker, licencja GPL-3.0. Profil jest zapisywany tylko w tej przeglądarce.',
+const T={pl:{sub:'Test i kalibracja padów Xbox, PlayStation i Switch',tag:'Sprawdź drift, martwą strefę, zakres drążków i triggery. Wynik zapisujesz jako profil kalibracji. Wszystko działa w przeglądarce, bez instalowania sterowników.',install:'Zainstaluj aplikację',n1:'1. Połącz pad',n2:'2. Test na żywo',n3:'3. Kalibracja',n4:'4. Profil i eksport',h1:'Połącz pad',l1:'Podłącz pad kablem USB albo przez Bluetooth, a potem naciśnij na nim dowolny przycisk. Przeglądarka pokazuje pada dopiero po naciśnięciu.',padsel:'Wybrany pad',rumble:'Test wibracji',h2:'Test na żywo',l2:'Zobacz, jak pad reaguje. Zielony punkt to wartość surowa, pomarańczowy to wartość po zastosowaniu Twojego profilu kalibracji.',ls:'Lewy drążek',rs:'Prawy drążek',trg:'Triggery',btn:'Przyciski',raw:'Surowe osie',drift:'Jak czytać drift',driftTxt:'Gdy drążki są puszczone, wartość powinna być bliska 0,00. Odchyłka powyżej 0,05 to drift. Jeśli jest większa niż 0,15, pad zwykle wymaga czyszczenia lub wymiany modułu drążka.',h3:'Kalibracja',l3:'Kreator mierzy środek, pełny zakres i martwą strefę obu drążków oraz zakres triggerów. Wynik to profil, który możesz zapisać i użyć w grach lub programach.',start:'Rozpocznij kalibrację',cancel:'Anuluj',next:'Dalej',finish:'Zakończ',hw:'Ważne: co kalibracja zmienia',hwTxt:'Przeglądarka nie zapisuje nic w padzie. Kalibracja jest programowa: powstaje profil z poprawką środka, zakresu i martwej strefy. Sprzętowo, w samym padzie, da się kalibrować tylko niektóre modele (np. DualShock 4 i DualSense specjalnymi narzędziami). Windows ma też własny kalibrator: Win+R, wpisz joy.cpl, Właściwości, Ustawienia, Kalibruj.',h4:'Profil i eksport',res:'Wynik kalibracji',dl:'Pobierz profil (.json)',cp:'Kopiuj kod JS',imp:'Wczytaj profil',clr:'Usuń profil',code:'Kod do użycia w swoim programie',n3b:'3b. Zapis w padzie',h3b:'Zapis kalibracji w padzie (PS4 / PS5)',l3b:'Dla DualShock 4 i DualSense kalibracja może zostać zapisana w pamięci samego pada (WebHID), więc działa we wszystkich grach i na każdym urządzeniu. Wymaga Chrome lub Edge i kabla USB.',warn3b:'Uwaga: to zmienia ustawienia fabryczne pada. Kalibracji w trakcie nie da się cofnąć, a przerwanie jej (odłączenie kabla, zamknięcie strony) może rozkalibrować pad. Używaj tylko oryginalnych padów, z naładowaną baterią i kablem USB. Podróbki (klony) nie są obsługiwane. Na własną odpowiedzialność.',hwAgree:'Rozumiem ryzyko i chcę zapisać kalibrację w padzie',hwConn:'Połącz pad przez WebHID',hwIdle:'Najpierw połącz pad kablem USB i kliknij przycisk powyżej.',hwC:'A. Kalibruj środek drążków',hwR:'B. Kalibruj zakres drążków',hwSave:'C. Zapisz w padzie',hwOrder:'Kolejność',hwOrderTxt:'Zwykle wystarczy A (środek), a przy złym zakresie także B. Po każdej kalibracji kliknij C, aby zapisać trwale. Bez C zmiany mogą zniknąć po wyłączeniu pada. Pady Xbox nie mają takiej funkcji, tam służy profil programowy z zakładki Kalibracja.',hwNoHid:'Ta przeglądarka nie obsługuje WebHID. Użyj Chrome lub Edge na komputerze.',hwNoSupport:'Ten pad nie jest obsługiwany (tylko DualShock 4 i DualSense, nie Edge).',hwConnected:'Połączono. Pad gotowy do kalibracji.',hwNeedAgree:'Zaznacz najpierw, że rozumiesz ryzyko.',hwFail:'Błąd. Pad nie odpowiedział poprawnie (może to klon albo kabel jest zły). Nic nie zostało zapisane.',hwCStart:'Środek: puść oba drążki i kliknij Dalej. Pad zacznie kalibrację.',hwCPos:['Przechyl OBA drążki w lewy górny róg, puść je i kliknij Dalej.','Przechyl OBA drążki w prawy górny róg, puść je i kliknij Dalej.','Przechyl OBA drążki w lewy dolny róg, puść je i kliknij Dalej.','Przechyl OBA drążki w prawy dolny róg, puść je i kliknij Dalej.'],hwCDone:'Środek skalibrowany. Kliknij C, aby zapisać w padzie.',hwRStart:'Zakres: kliknij Dalej, potem obracaj oba drążki do oporu po całym obwodzie kilka razy.',hwRRun:'Obracaj oba drążki do oporu po całym obwodzie. Gdy skończysz, kliknij Dalej.',hwRDone:'Zakres skalibrowany. Kliknij C, aby zapisać w padzie.',hwSaving:'Zapisuję w pamięci pada… nie odłączaj kabla.',hwSaved:'Zapisano w padzie. Zrestartuj pad (przytrzymaj PS 10 s) i sprawdź w teście na żywo.',foot:'Darmowy program z rodziny Paker, licencja GPL-3.0. Profil jest zapisywany tylko w tej przeglądarce.',
  how:'<li><b>Xbox 360 / One / Series:</b> kabel USB lub Bluetooth (Windows, Android, Linux, macOS).</li><li><b>PS3:</b> kabel USB. Na Windows bywa potrzebny sterownik (np. DsHidMini), przeglądarka widzi go wtedy jako Xbox.</li><li><b>PS4 / PS5:</b> kabel USB lub Bluetooth (przytrzymaj PS + Share/Create do migania).</li><li><b>Switch Pro, 8BitDo, Logitech i inne:</b> zwykle działają od razu.</li>',
  none:'Brak pada – naciśnij przycisk',conn:'Połączony pad',noPad:'Nie wykryto pada',name:'Nazwa',type:'Typ',map:'Mapowanie',axes:'Osie',buttons:'Przyciski',std:'standardowe',nonstd:'niestandardowe',center:'Środek',noise:'Szum w spoczynku',range:'Zakres',circ:'Okrągłość',dz:'Martwa strefa',trgR:'Zakres trigger',none2:'Brak kalibracji – wykonaj kreator',saved:'Profil zapisany',
  w0:'Gotowy do kalibracji.',w1:'Krok 1/3: puść oba drążki i triggery i nie dotykaj pada. Pomiar środka trwa 3 sekundy.',w2:'Krok 2/3: obracaj oba drążki do oporu po całym obwodzie, powoli, kilka razy. Potem kliknij Dalej.',w3:'Krok 3/3: wciśnij oba triggery (LT, RT) kilka razy do oporu i puść. Potem kliknij Zakończ.',w4:'Gotowe. Profil zapisany w przeglądarce i widoczny w teście na żywo.',w5:'Za mało ruchu drążków. Obróć je pełnym kołem i spróbuj ponownie.',wl:'Krok',nopadmsg:'Najpierw połącz pad (naciśnij na nim przycisk).'},
-en:{sub:'Test and calibrate Xbox, PlayStation and Switch gamepads',tag:'Check drift, deadzone, stick range and triggers. The result is saved as a calibration profile. Everything runs in your browser, no drivers needed.',install:'Install app',n1:'1. Connect',n2:'2. Live test',n3:'3. Calibration',n4:'4. Profile & export',h1:'Connect a gamepad',l1:'Plug the pad in by USB or Bluetooth, then press any button on it. The browser only shows the pad after a button press.',padsel:'Selected pad',rumble:'Rumble test',h2:'Live test',l2:'See how the pad reacts. The green dot is the raw value, the orange dot is the value with your calibration profile applied.',ls:'Left stick',rs:'Right stick',trg:'Triggers',btn:'Buttons',raw:'Raw axes',drift:'How to read drift',driftTxt:'With sticks released the value should be close to 0.00. Above 0.05 is drift. Above 0.15 the pad usually needs cleaning or a new stick module.',h3:'Calibration',l3:'The wizard measures centre, full range and deadzone of both sticks and the trigger range. The result is a profile you can save and use in games or programs.',start:'Start calibration',cancel:'Cancel',next:'Next',finish:'Finish',hw:'Important: what calibration changes',hwTxt:'The browser writes nothing to the pad. Calibration is software-side: a profile with centre, range and deadzone correction. Hardware calibration inside the pad is only possible on some models (e.g. DualShock 4 and DualSense with special tools). Windows has its own calibrator: Win+R, type joy.cpl, Properties, Settings, Calibrate.',h4:'Profile & export',res:'Calibration result',dl:'Download profile (.json)',cp:'Copy JS code',imp:'Load profile',clr:'Delete profile',code:'Code for your own program',n3b:'3b. Save to pad',h3b:'Save calibration in the pad (PS4 / PS5)',l3b:'For DualShock 4 and DualSense the calibration can be stored in the pad itself (WebHID), so it works in every game and on every device. Needs Chrome or Edge and a USB cable.',warn3b:'Warning: this changes the pad\'s factory settings. It cannot be undone once started, and interrupting it (unplugging, closing the page) can leave the pad miscalibrated. Use genuine pads only, with a charged battery and a USB cable. Clones are not supported. Use at your own risk.',hwAgree:'I understand the risk and want to save calibration in the pad',hwConn:'Connect pad via WebHID',hwIdle:'Connect the pad by USB first, then click the button above.',hwC:'A. Calibrate stick centre',hwR:'B. Calibrate stick range',hwSave:'C. Save to pad',hwOrder:'Order',hwOrderTxt:'Usually A (centre) is enough; if the range is wrong also run B. After each calibration click C to store it permanently. Without C the changes may vanish when the pad powers off. Xbox pads have no such feature; use the software profile from step 3.',hwNoHid:'This browser does not support WebHID. Use Chrome or Edge on a computer.',hwNoSupport:'This pad is not supported (only DualShock 4 and DualSense, not Edge).',hwConnected:'Connected. Pad ready for calibration.',hwNeedAgree:'Tick that you understand the risk first.',hwFail:'Error. The pad did not answer correctly (may be a clone or a bad cable). Nothing was saved.',hwCStart:'Centre: release both sticks and click Next. The pad will start calibrating.',hwCPos:['Push BOTH sticks to the top-left corner, release and click Next.','Push BOTH sticks to the top-right corner, release and click Next.','Push BOTH sticks to the bottom-left corner, release and click Next.','Push BOTH sticks to the bottom-right corner, release and click Next.'],hwCDone:'Centre calibrated. Click C to save it in the pad.',hwRStart:'Range: click Next, then rotate both sticks to the limit around the full edge several times.',hwRRun:'Rotate both sticks to the limit around the full edge. When done click Next.',hwRDone:'Range calibrated. Click C to save it in the pad.',hwSaving:'Writing to the pad memory… do not unplug the cable.',hwSaved:'Saved in the pad. Restart the pad (hold PS for 10 s) and check in the live test.',foot:'Free program from the Paker family, GPL-3.0 licence. The profile is stored in this browser only.',
+en:{sub:'Test and calibrate Xbox, PlayStation and Switch gamepads',tag:'Check drift, deadzone, stick range and triggers. The result is saved as a calibration profile. Everything runs in your browser, no drivers needed.',install:'Install app',n1:'1. Connect',n2:'2. Live test',n3:'3. Calibration',n4:'4. Profile & export',h1:'Connect a gamepad',l1:'Plug the pad in by USB or Bluetooth, then press any button on it. The browser only shows the pad after a button press.',padsel:'Selected pad',rumble:'Rumble test',h2:'Live test',l2:'See how the pad reacts. The green dot is the raw value, the orange dot is the value with your calibration profile applied.',ls:'Left stick',rs:'Right stick',trg:'Triggers',btn:'Buttons',raw:'Raw axes',drift:'How to read drift',driftTxt:'With sticks released the value should be close to 0.00. Above 0.05 is drift. Above 0.15 the pad usually needs cleaning or a new stick module.',h3:'Calibration',l3:'The wizard measures centre, full range and deadzone of both sticks and the trigger range. The result is a profile you can save and use in games or programs.',start:'Start calibration',cancel:'Cancel',next:'Next',finish:'Finish',hw:'Important: what calibration changes',hwTxt:'The browser writes nothing to the pad. Calibration is software-side: a profile with centre, range and deadzone correction. Hardware calibration inside the pad is only possible on some models (e.g. DualShock 4 and DualSense with special tools). Windows has its own calibrator: Win+R, type joy.cpl, Properties, Settings, Calibrate.',h4:'Profile & export',res:'Calibration result',dl:'Download profile (.json)',cp:'Copy JS code',imp:'Load profile',clr:'Delete profile',code:'Code for your own program',n3b:'3b. Save to pad',h3b:'Save calibration in the pad (PS4 / PS5)',l3b:'For DualShock 4 and DualSense the calibration can be stored in the pad itself (WebHID), so it works in every game and on every device. Needs Chrome or Edge and a USB cable.',warn3b:'Warning: this changes the pad\'s factory settings. It cannot be undone once started, and interrupting it (unplugging, closing the page) can leave the pad miscalibrated. Use genuine pads only, with a charged battery and a USB cable. Clones are not supported. Use at your own risk.',hwAgree:'I understand the risk and want to save calibration in the pad',hwConn:'Connect pad via WebHID',hwIdle:'Connect the pad by USB first, then click the button above.',hwC:'A. Calibrate stick centre',hwR:'B. Calibrate stick range',hwSave:'C. Save to pad',hwOrder:'Order',hwOrderTxt:'Usually A (centre) is enough; if the range is wrong also run B. After each calibration click C to store it permanently. Without C the changes may vanish when the pad powers off. Xbox pads have no such feature; use the software profile from the Calibration tab.',hwNoHid:'This browser does not support WebHID. Use Chrome or Edge on a computer.',hwNoSupport:'This pad is not supported (only DualShock 4 and DualSense, not Edge).',hwConnected:'Connected. Pad ready for calibration.',hwNeedAgree:'Tick that you understand the risk first.',hwFail:'Error. The pad did not answer correctly (may be a clone or a bad cable). Nothing was saved.',hwCStart:'Centre: release both sticks and click Next. The pad will start calibrating.',hwCPos:['Push BOTH sticks to the top-left corner, release and click Next.','Push BOTH sticks to the top-right corner, release and click Next.','Push BOTH sticks to the bottom-left corner, release and click Next.','Push BOTH sticks to the bottom-right corner, release and click Next.'],hwCDone:'Centre calibrated. Click C to save it in the pad.',hwRStart:'Range: click Next, then rotate both sticks to the limit around the full edge several times.',hwRRun:'Rotate both sticks to the limit around the full edge. When done click Next.',hwRDone:'Range calibrated. Click C to save it in the pad.',hwSaving:'Writing to the pad memory… do not unplug the cable.',hwSaved:'Saved in the pad. Restart the pad (hold PS for 10 s) and check in the live test.',foot:'Free program from the Paker family, GPL-3.0 licence. The profile is stored in this browser only.',
  how:'<li><b>Xbox 360 / One / Series:</b> USB cable or Bluetooth (Windows, Android, Linux, macOS).</li><li><b>PS3:</b> USB cable. On Windows a driver may be needed (e.g. DsHidMini); the browser then sees it as an Xbox pad.</li><li><b>PS4 / PS5:</b> USB cable or Bluetooth (hold PS + Share/Create until it flashes).</li><li><b>Switch Pro, 8BitDo, Logitech and others:</b> usually work out of the box.</li>',
  none:'No pad – press a button',conn:'Pad connected',noPad:'No pad detected',name:'Name',type:'Type',map:'Mapping',axes:'Axes',buttons:'Buttons',std:'standard',nonstd:'non-standard',center:'Centre',noise:'Rest noise',range:'Range',circ:'Roundness',dz:'Deadzone',trgR:'Trigger range',none2:'Not calibrated – run the wizard',saved:'Profile saved',
  w0:'Ready to calibrate.',w1:'Step 1/3: release both sticks and triggers and do not touch the pad. Centre measurement takes 3 seconds.',w2:'Step 2/3: rotate both sticks to the limit around the full edge, slowly, several times. Then click Next.',w3:'Step 3/3: press both triggers (LT, RT) fully a few times and release. Then click Finish.',w4:'Done. Profile saved in the browser and used in the live test.',w5:'Too little stick movement. Rotate them in full circles and try again.',wl:'Step',nopadmsg:'Connect a pad first (press a button on it).'}};
 let L=(navigator.language||'pl').startsWith('pl')?'pl':'en';
 try{L=localStorage.getItem('gcp-lang')||L}catch(e){}
 const $=s=>document.querySelector(s),t=k=>T[L][k]??k;
-function applyLang(){document.documentElement.lang=L;document.querySelectorAll('[data-t]').forEach(e=>{const v=T[L][e.dataset.t];if(v==null)return;if(e.tagName==='OL')e.innerHTML=v;else e.textContent=v});
+var applyLang=function(){document.documentElement.lang=L;document.querySelectorAll('[data-t]').forEach(e=>{const v=T[L][e.dataset.t];if(v==null)return;if(e.tagName==='OL')e.innerHTML=v;else e.textContent=v});
  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===L));wizRender();renderInfo();renderRes();}
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{L=b.dataset.lang;try{localStorage.setItem('gcp-lang',L)}catch(e){}applyLang()});
 
@@ -219,11 +321,13 @@ function applyTrg(p,v){if(!p)return v;return Math.max(0,Math.min(1,(v-p.min)/Mat
 const f2=n=>(+n).toFixed(2);
 
 // ---- rysowanie ----
+const TR={cvL:[],cvR:[]};
 function draw(cv,rawx,rawy,cx,cy,rim,dz){const c=cv.getContext('2d'),W=cv.width,R=W/2-14,o=W/2;c.clearRect(0,0,W,W);
  const css=getComputedStyle(document.documentElement),line=getComputedStyle(cv).borderTopColor,ink=getComputedStyle(document.body).color;
  c.strokeStyle=line;c.lineWidth=1.5;c.beginPath();c.arc(o,o,R,0,7);c.stroke();c.beginPath();c.moveTo(o-R,o);c.lineTo(o+R,o);c.moveTo(o,o-R);c.lineTo(o,o+R);c.stroke();
  if(dz){c.setLineDash([4,4]);c.beginPath();c.arc(o,o,R*dz,0,7);c.stroke();c.setLineDash([])}
  if(rim){c.strokeStyle='#2f6b3a';c.lineWidth=2;c.beginPath();rim.forEach((r,i)=>{const a=i/rim.length*Math.PI*2,x=o+Math.cos(a)*r*R,y=o+Math.sin(a)*r*R;i?c.lineTo(x,y):c.moveTo(x,y)});c.closePath();c.stroke()}
+ const tr=TR[cv.id];if(tr&&tr.length>1){c.strokeStyle='rgba(240,138,36,.5)';c.lineWidth=2;c.lineJoin='round';c.beginPath();tr.forEach((p,i)=>{const X=o+p[0]*R,Y=o+p[1]*R;i?c.lineTo(X,Y):c.moveTo(X,Y)});c.stroke()}
  const dot=(x,y,col,rad)=>{c.fillStyle=col;c.beginPath();c.arc(o+x*R,o+y*R,rad,0,7);c.fill()};
  dot(rawx,rawy,'#4cc35f',9);if(cx!=null)dot(cx,cy,'#f08a24',6)}
 
@@ -319,6 +423,85 @@ $('#hwNext').onclick=()=>hwGuard(async()=>{const st=HW.step;
  else if(st==='r1'){await hwOp('rE');HW.step=null;hwMsg('hwRDone')}});
 $('#hwSave').onclick=()=>hwGuard(async()=>{hwMsg('hwSaving');await hwFlash();hwMsg('hwSaved')});
 applyLang();fillSel();requestAnimationFrame(loop);
+
+// ================= panel: zakładki, platformy, rysunek pada, wskaźniki =================
+Object.assign(T.pl,{pOther:'Inne',tConn:'Połączenie',tPad:'Pad',tPoll:'Odświeżanie',tTime:'Czas połączenia',tProf:'Profil',tbTest:'Test na żywo',tbCal:'Kalibracja',tbHw:'Zapis w padzie (PS4/PS5)',tbProf:'Profil i eksport',tbHelp:'Podłączanie',
+ ctl:'Pad na żywo',hist:'Historia przycisków',clear:'Wyczyść',sticks:'Drążki',clearTr:'Wyczyść ślad',lgRaw:'surowa wartość',lgCal:'po profilu',lgTr:'ślad ruchu',vS:'Silnik mocny',vW:'Silnik słaby',vB:'Oba silniki',
+ steps:'Kroki',sp1:'Środek drążków',sp2:'Zakres i okrągłość',sp3:'Triggery',sp4:'Profil gotowy',calT:'Kreator kalibracji',instr:'Instrukcja',
+ connected:'połączony',disconnected:'brak pada',yes:'jest',no:'brak',idle:'ruszaj drążkiem',
+ capTest:'Test na żywo',capSoft:'Kalibracja programowa',capHw:'Zapis w padzie',capVib:'Wibracje',
+ hP_ps:'PS3: kabel USB (na Windows często potrzebny sterownik, np. DsHidMini). PS4 / PS5: kabel USB lub Bluetooth, przytrzymaj PS + Share/Create do migania. Zapis kalibracji w padzie działa tylko dla PS4 i PS5 przez kabel USB.',
+ hP_xbox:'Xbox 360 / One / Series: kabel USB, adapter bezprzewodowy albo Bluetooth. Pady Xbox nie mają publicznego trybu kalibracji, więc tu działa kalibracja programowa (profil).',
+ hP_nin:'Switch Pro Controller: kabel USB lub Bluetooth (Joy-Cony łączą się po jednym). Kalibracja sprzętowa nie jest dostępna, działa profil programowy.',
+ hP_oth:'8BitDo, Logitech, Steam Controller i inne: zwykle działają od razu przez USB lub adapter 2,4 GHz. Wybierz tryb XInput, jeśli pad ma przełącznik.'});
+Object.assign(T.en,{pOther:'Other',tConn:'Connection',tPad:'Pad',tPoll:'Refresh rate',tTime:'Connected for',tProf:'Profile',tbTest:'Live test',tbCal:'Calibration',tbHw:'Save to pad (PS4/PS5)',tbProf:'Profile & export',tbHelp:'Connecting',
+ ctl:'Live gamepad',hist:'Button history',clear:'Clear',sticks:'Sticks',clearTr:'Clear trail',lgRaw:'raw value',lgCal:'after profile',lgTr:'movement trail',vS:'Strong motor',vW:'Weak motor',vB:'Both motors',
+ steps:'Steps',sp1:'Stick centre',sp2:'Range & roundness',sp3:'Triggers',sp4:'Profile ready',calT:'Calibration wizard',instr:'Instructions',
+ connected:'connected',disconnected:'no pad',yes:'yes',no:'none',idle:'move a stick',
+ capTest:'Live test',capSoft:'Software calibration',capHw:'Save to pad',capVib:'Rumble',
+ hP_ps:'PS3: USB cable (on Windows a driver such as DsHidMini is often needed). PS4 / PS5: USB cable or Bluetooth, hold PS + Share/Create until it flashes. Saving calibration to the pad works only for PS4 and PS5 over USB.',
+ hP_xbox:'Xbox 360 / One / Series: USB cable, wireless adapter or Bluetooth. Xbox pads have no public calibration mode, so software calibration (a profile) is used.',
+ hP_nin:'Switch Pro Controller: USB cable or Bluetooth (Joy-Cons connect one by one). Hardware calibration is not available, the software profile is used.',
+ hP_oth:'8BitDo, Logitech, Steam Controller and others: usually work right away over USB or a 2.4 GHz adapter. Pick XInput mode if the pad has a switch.'});
+
+// zakładki
+function openTab(n){document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===n));document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='p-'+n);try{history.replaceState(null,'','#'+n)}catch(e){}}
+document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.onclick=()=>openTab(b.dataset.tab));
+if(['test','cal','hw','prof','help'].includes(location.hash.slice(1)))openTab(location.hash.slice(1));
+
+// platformy
+const PLAT={ps:{n:'PlayStation',caps:[1,1,1,1]},xbox:{n:'Xbox',caps:[1,1,0,1]},nin:{n:'Nintendo Switch',caps:[1,1,0,1]},oth:{n:'',caps:[1,1,0,1]}};
+let plat='ps',platAuto=true;
+function platOf(g){const s=typeOf(g);return /PlayStation/.test(s)?'ps':/Xbox/.test(s)?'xbox':/Switch/.test(s)?'nin':'oth'}
+function renderPlat(){document.querySelectorAll('#plat [data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===plat));
+ const g=cur(),dp=g?platOf(g):null;document.querySelectorAll('#plat [data-p]').forEach(b=>b.classList.toggle('det',b.dataset.p===dp));
+ $('#helpTitle').textContent=plat==='oth'?t('pOther'):PLAT[plat].n;const c=PLAT[plat].caps,ks=['capTest','capSoft','capHw','capVib'];
+ $('#caps').innerHTML=ks.map((k,i)=>`<span class="cap ${c[i]?'y':'n'}">${t(k)}</span>`).join('');
+ $('#helpHow').innerHTML='<li>'+t('hP_'+plat)+'</li>';
+ const ps=plat==='ps'||(g&&platOf(g)==='ps');['fb0','fb1','fb2','fb3'].forEach((id,i)=>{$('#'+id).textContent=(plat==='ps'?['✕','○','□','△']:['A','B','X','Y'])[i]})}
+document.querySelectorAll('#plat [data-p]').forEach(b=>b.onclick=()=>{plat=b.dataset.p;platAuto=false;renderPlat()});
+const _al=applyLang;applyLang=function(){_al();renderPlat();tick(true)};
+
+// wibracje
+function vib(kind){const g=cur();if(!g)return;const v=g.vibrationActuator;if(v?.playEffect)v.playEffect('dual-rumble',{duration:700,strongMagnitude:kind==='weak'?0:1,weakMagnitude:kind==='strong'?0:1});else if(g.hapticActuators?.[0])g.hapticActuators[0].pulse(1,700)}
+document.querySelectorAll('[data-vib]').forEach(b=>b.onclick=()=>vib(b.dataset.vib));
+
+// ślad, historia
+$('#trClr').onclick=()=>{TR.cvL.length=0;TR.cvR.length=0};
+const HIST=[];let prevB=[];
+function pushHist(n){HIST.unshift(n);if(HIST.length>14)HIST.pop();$('#hist').innerHTML=HIST.map(x=>`<span>${x}</span>`).join('')}
+$('#histClr').onclick=()=>{HIST.length=0;$('#hist').innerHTML=''};
+
+// czas połączenia, odświeżanie
+let t0={},pollN=0,pollT=performance.now(),pollHz=null,lastTs=null,lastId=null;
+const fmt=s=>{s=Math.floor(s);const m=Math.floor(s/60);return (m>=60?Math.floor(m/60)+':'+String(m%60).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
+let tickN=0;
+function tick(force){const g=cur(),now=performance.now();
+ if(!g){$('#tConn').textContent=t('disconnected');$('#tConn').className='';$('#tPad').textContent='–';$('#tPoll').textContent='–';$('#tTime').textContent='–';}
+ else{ $('#tConn').textContent=t('connected');$('#tConn').className='ok';
+  const m=g.id.match(/Vendor:\s*(\w+)\s*Product:\s*(\w+)/i);$('#tPad').textContent=typeOf(g)+(m?' ('+m[1]+':'+m[2]+')':'');
+  if(!t0[g.id])t0[g.id]=now;$('#tTime').textContent=fmt((now-t0[g.id])/1000);
+  if(lastId!==g.id){lastId=g.id;lastTs=null;pollHz=null;pollN=0;pollT=now}
+  if(g.timestamp!==lastTs){if(lastTs!=null)pollN++;lastTs=g.timestamp}
+  if(now-pollT>=1000){pollHz=pollN?Math.round(pollN*1000/(now-pollT)):null;pollN=0;pollT=now}
+  $('#tPoll').textContent=pollHz?pollHz+' Hz':t('idle');}
+ $('#tProf').textContent=prof?t('yes'):t('no');
+ if(g&&platAuto){const p=platOf(g);if(p!==plat){plat=p;renderPlat()}}else if(force)renderPlat();
+ // kroki kreatora
+ const ph=wiz?wiz.ph:(prof?4:0);document.querySelectorAll('#steplist li').forEach((li,i)=>{li.classList.toggle('done',ph>i+1||(ph===4&&!wiz));li.classList.toggle('act',ph===i+1&&!!wiz);li.firstChild.textContent=li.classList.contains('done')?'✓':i+1})}
+// rysunek pada
+const ids=[...document.querySelectorAll('.pad [data-b]')];
+function loop2(){const g=cur();tickN++;
+ if(g){const s=sticks(g);
+  for(const [k,cv] of [['L','cvL'],['R','cvR']]){const tr=TR[cv],p=s[k];if(Math.hypot(p[0],p[1])>.06){const l=tr[tr.length-1];if(!l||Math.hypot(l[0]-p[0],l[1]-p[1])>.01){tr.push([p[0],p[1]]);if(tr.length>700)tr.shift()}}}
+  const tl=g.buttons[6]?.value||0,tr2=g.buttons[7]?.value||0;$('#fLT').setAttribute('width',96*tl);$('#fRT').setAttribute('width',96*tr2);
+  ids.forEach(e=>{const i=+e.dataset.b;e.classList.toggle('on',!!g.buttons[i]?.pressed)});
+  const o=(k,cx,cy,id)=>{const e=$('#'+id);e.setAttribute('cx',cx+k[0]*14);e.setAttribute('cy',cy+k[1]*14)};o(s.L,150,135,'thL');o(s.R,318,218,'thR');
+  g.buttons.forEach((b,i)=>{if(b.pressed&&!prevB[i]){const nm=i===0&&plat==='ps'?'✕':i===1&&plat==='ps'?'○':i===2&&plat==='ps'?'□':i===3&&plat==='ps'?'△':(BN[i]||'B'+i);pushHist(nm)}prevB[i]=b.pressed});
+ }
+ if(tickN%10===0)tick();
+ requestAnimationFrame(loop2)}
+applyLang();requestAnimationFrame(loop2);
 </script>
 </body>
 </html>
