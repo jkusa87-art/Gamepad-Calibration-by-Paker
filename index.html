@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<!--
+  Gamepad Calibration by Paker
+  Copyright (C) 2026 jkusa87-art
+  Licencja / License: GNU GPL v3.0 – https://www.gnu.org/licenses/gpl-3.0.html
+  Nazwa „Paker” i grafiki nie są objęte GPL. / The name and graphics are not covered by the GPL.
+-->
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gamepad Calibration by Paker – kalibracja i test padów Xbox, PlayStation, Switch</title>
+<meta name="description" content="Darmowe narzędzie w przeglądarce: test i kalibracja padów Xbox 360/One/Series, PS3, PS4, PS5, Switch Pro i innych. Drift, martwa strefa, zakres drążków, triggery, wibracje, profil do eksportu.">
+<meta name="theme-color" content="#f08a24">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<style>
+/* VOICE: warsztatowy, rzeczowy – narzędzie serwisanta
+   IDEA: karta kontrolna pada – kroki odhaczane po kolei, wynik jako liczby i wykres
+   COLOUR/TYPE: wspólny wygląd rodziny Paker: kremowe tło, pomarańcz #f08a24, czcionka systemowa */
+:root{color-scheme:light dark;--bg:light-dark(#f7f5f2,#17171a);--panel:light-dark(#fff,#222226);--ink:light-dark(#1d1d1f,#f2f2f4);--mute:light-dark(#5d5d63,#a6a6ad);--line:light-dark(#e6e2dc,#34343a);--brand:light-dark(#f08a24,#f39a3f);--brand-ink:light-dark(#a85a0b,#f6a95a);--soft:light-dark(#fbfaf8,#1d1d20);--acc:light-dark(#c8371e,#ff7a63);--ok:light-dark(#2f6b3a,#7fc28b);--warn:light-dark(#9a5b00,#e9b15c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);font-weight:800}
+h3{font-size:17px;font-weight:800;margin-bottom:8px}
+a{color:light-dark(#b85f0c,#f6a95a)}
+code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px;overflow-wrap:anywhere}
+button,select,input,textarea{font:inherit;font-size:16px}
+.btn{min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+select{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+header{padding:26px 0 18px}
+header .wrap{display:flex;gap:16px 24px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.brandrow{display:flex;gap:16px;align-items:flex-start}
+.logo{width:72px;height:72px;flex:none;border-radius:16px}
+header h1{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.01em}
+header h1 small{font-weight:800;font-size:.5em;color:var(--brand-ink);margin-left:4px;vertical-align:.45em;border:2px solid var(--brand);border-radius:8px;padding:0 7px}
+header h1 .by{font-weight:500;font-size:.4em;color:var(--mute);white-space:nowrap}
+.sub{margin:6px 0 0;font-size:clamp(17px,2vw,20px);font-weight:700}
+header p{margin:4px 0 0;color:var(--mute);max-width:60ch}
+.hr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:14px}
+.chip i{width:10px;height:10px;border-radius:50%;background:#888}.chip.on i{background:#4cc35f}
+.lang{display:inline-flex;gap:6px}
+.lang button{border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;font-size:14px;padding:8px 14px;min-height:40px;border-radius:99px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+nav.steps{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.steps .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:10px}
+@media(min-width:900px){nav.steps .wrap{flex-wrap:wrap;justify-content:center;overflow-x:visible}}
+nav.steps a{flex:none;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+nav.steps a:hover{border-color:var(--brand)}
+section{padding:clamp(28px,4vw,48px) 0;border-bottom:1.5px solid var(--line)}
+.num{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;margin-right:12px;vertical-align:middle;font-size:18px}
+.lead{color:var(--mute);max-width:70ch;margin:10px 0 18px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.info{background:var(--soft);border:1px solid var(--line);border-left:5px solid var(--brand);border-radius:16px;padding:16px 20px;font-size:15px;margin-top:16px}
+.info b.k{display:block;margin-bottom:6px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--brand-ink)}
+ol.how{margin:0;padding-left:22px}ol.how li{margin:6px 0}
+canvas{width:100%;height:auto;aspect-ratio:1;border-radius:12px;background:var(--soft);border:1px solid var(--line);display:block}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden;position:relative}
+.bar>div{height:100%;background:var(--brand);width:0}
+.bar.axis>div{position:absolute;width:6px;margin-left:-3px;border-radius:3px}
+.lbl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin:8px 0 3px}
+.btns{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px}
+.btns span{display:grid;place-items:center;height:38px;border-radius:8px;border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--mute);background:var(--soft)}
+.btns span.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.stat{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:14px}
+.stat b{font-family:ui-monospace,Consolas,monospace;text-align:right}
+.stat .bad{color:var(--acc)}.stat .good{color:var(--ok)}
+.big{font-size:28px;font-weight:800}
+.msg{padding:12px 14px;border-radius:10px;border:2px solid var(--brand);background:light-dark(#fdf0e2,#3a2a18);margin:12px 0}
+textarea{width:100%;min-height:150px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:10px;font:13px/1.4 ui-monospace,Consolas,monospace}
+footer{padding:28px 0 48px;color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brandrow"><img class="logo" src="assets/icon.svg" alt="" width="72" height="72">
+  <div>
+    <h1>Gamepad <small>Calibration</small> <span class="by">by Paker</span></h1>
+    <p class="sub" data-t="sub">Test i kalibracja padów Xbox, PlayStation i Switch</p>
+    <p data-t="tag">Sprawdź drift, martwą strefę, zakres drążków i triggery. Wynik zapisujesz jako profil kalibracji. Wszystko działa w przeglądarce, bez instalowania sterowników.</p>
+  </div></div>
+  <div class="hr">
+    <span class="lang" role="group" aria-label="Język / Language"><button data-lang="pl" aria-pressed="true">PL</button><button data-lang="en" aria-pressed="false">EN</button></span>
+    <span class="chip" id="chip"><i></i><span id="chipTxt"></span></span>
+    <button class="btn" id="installBtn" hidden data-t="install">Zainstaluj aplikację</button>
+  </div>
+</div></header>
+<nav class="steps"><div class="wrap">
+  <a href="#s1" data-t="n1">1. Połącz pad</a><a href="#s2" data-t="n2">2. Test na żywo</a><a href="#s3" data-t="n3">3. Kalibracja</a><a href="#s4" data-t="n4">4. Profil i eksport</a>
+</div></nav>
+<main>
+<section id="s1"><div class="wrap">
+  <h2><span class="num">1</span><span data-t="h1">Połącz pad</span></h2>
+  <p class="lead" data-t="l1">Podłącz pad kablem USB albo przez Bluetooth, a potem naciśnij na nim dowolny przycisk. Przeglądarka pokazuje pada dopiero po naciśnięciu.</p>
+  <div class="grid2">
+    <div class="card"><ol class="how" data-t="how">
+      <li><b>Xbox 360 / One / Series:</b> kabel USB lub Bluetooth (Windows, Android, Linux, macOS).</li>
+      <li><b>PS3:</b> kabel USB. Na Windows bywa potrzebny sterownik (np. DsHidMini), przeglądarka widzi go wtedy jako Xbox.</li>
+      <li><b>PS4 / PS5:</b> kabel USB lub Bluetooth (przytrzymaj PS + Share/Create do migania).</li>
+      <li><b>Switch Pro, 8BitDo, Logitech i inne:</b> zwykle działają od razu.</li>
+    </ol></div>
+    <div class="card">
+      <h3 data-t="padsel">Wybrany pad</h3>
+      <select id="padSel" aria-label="Pad" style="width:100%"></select>
+      <div class="stat" style="margin-top:12px" id="padInfo"></div>
+      <div class="row"><button class="btn" id="rumble" data-t="rumble">Test wibracji</button></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="s2"><div class="wrap">
+  <h2><span class="num">2</span><span data-t="h2">Test na żywo</span></h2>
+  <p class="lead" data-t="l2">Zobacz, jak pad reaguje. Zielony punkt to wartość surowa, pomarańczowy to wartość po zastosowaniu Twojego profilu kalibracji.</p>
+  <div class="grid2">
+    <div class="card"><h3 data-t="ls">Lewy drążek</h3><canvas id="cvL" width="360" height="360"></canvas><div class="stat" id="stL"></div></div>
+    <div class="card"><h3 data-t="rs">Prawy drążek</h3><canvas id="cvR" width="360" height="360"></canvas><div class="stat" id="stR"></div></div>
+    <div class="card"><h3 data-t="trg">Triggery</h3>
+      <div class="lbl"><span>LT</span><span id="vLT">0.00</span></div><div class="bar"><div id="bLT"></div></div>
+      <div class="lbl"><span>RT</span><span id="vRT">0.00</span></div><div class="bar"><div id="bRT"></div></div>
+      <h3 style="margin-top:18px" data-t="btn">Przyciski</h3><div class="btns" id="btns"></div>
+    </div>
+    <div class="card"><h3 data-t="raw">Surowe osie</h3><div id="axes"></div></div>
+  </div>
+  <div class="info"><b class="k" data-t="drift">Jak czytać drift</b><span data-t="driftTxt">Gdy drążki są puszczone, wartość powinna być bliska 0,00. Odchyłka powyżej 0,05 to drift. Jeśli jest większa niż 0,15, pad zwykle wymaga czyszczenia lub wymiany modułu drążka.</span></div>
+</div></section>
+
+<section id="s3"><div class="wrap">
+  <h2><span class="num">3</span><span data-t="h3">Kalibracja</span></h2>
+  <p class="lead" data-t="l3">Kreator mierzy środek, pełny zakres i martwą strefę obu drążków oraz zakres triggerów. Wynik to profil, który możesz zapisać i użyć w grach lub programach.</p>
+  <div class="card">
+    <div class="row"><b id="wizStep"></b></div>
+    <div class="msg" id="wizMsg"></div>
+    <div class="row"><button class="btn pri" id="wizGo" data-t="start">Rozpocznij kalibrację</button><button class="btn" id="wizCancel" data-t="cancel" hidden>Anuluj</button></div>
+    <div class="bar" style="margin-top:8px"><div id="wizBar"></div></div>
+  </div>
+  <div class="info"><b class="k" data-t="hw">Ważne: co kalibracja zmienia</b><span data-t="hwTxt">Przeglądarka nie zapisuje nic w padzie. Kalibracja jest programowa: powstaje profil z poprawką środka, zakresu i martwej strefy. Sprzętowo, w samym padzie, da się kalibrować tylko niektóre modele (np. DualShock 4 i DualSense specjalnymi narzędziami). Windows ma też własny kalibrator: Win+R, wpisz joy.cpl, Właściwości, Ustawienia, Kalibruj.</span></div>
+</div></section>
+
+<section id="s4"><div class="wrap">
+  <h2><span class="num">4</span><span data-t="h4">Profil i eksport</span></h2>
+  <div class="grid2">
+    <div class="card"><h3 data-t="res">Wynik kalibracji</h3><div class="stat" id="resStat"></div>
+      <div class="row"><button class="btn pri" id="dl" data-t="dl">Pobierz profil (.json)</button><button class="btn" id="cp" data-t="cp">Kopiuj kod JS</button><button class="btn" id="imp" data-t="imp">Wczytaj profil</button><button class="btn" id="clr" data-t="clr">Usuń profil</button></div>
+      <input type="file" id="impF" accept=".json,application/json" hidden>
+    </div>
+    <div class="card"><h3 data-t="code">Kod do użycia w swoim programie</h3><textarea id="code" readonly spellcheck="false"></textarea></div>
+  </div>
+</div></section>
+</main>
+<footer><div class="wrap"><span data-t="foot">Darmowy program z rodziny Paker, licencja GPL-3.0. Profil jest zapisywany tylko w tej przeglądarce.</span> · <a href="https://github.com/jkusa87-art/Gamepad-Calibration-by-Paker">GitHub</a></div></footer>
+
+<script>
+const T={pl:{sub:'Test i kalibracja padów Xbox, PlayStation i Switch',tag:'Sprawdź drift, martwą strefę, zakres drążków i triggery. Wynik zapisujesz jako profil kalibracji. Wszystko działa w przeglądarce, bez instalowania sterowników.',install:'Zainstaluj aplikację',n1:'1. Połącz pad',n2:'2. Test na żywo',n3:'3. Kalibracja',n4:'4. Profil i eksport',h1:'Połącz pad',l1:'Podłącz pad kablem USB albo przez Bluetooth, a potem naciśnij na nim dowolny przycisk. Przeglądarka pokazuje pada dopiero po naciśnięciu.',padsel:'Wybrany pad',rumble:'Test wibracji',h2:'Test na żywo',l2:'Zobacz, jak pad reaguje. Zielony punkt to wartość surowa, pomarańczowy to wartość po zastosowaniu Twojego profilu kalibracji.',ls:'Lewy drążek',rs:'Prawy drążek',trg:'Triggery',btn:'Przyciski',raw:'Surowe osie',drift:'Jak czytać drift',driftTxt:'Gdy drążki są puszczone, wartość powinna być bliska 0,00. Odchyłka powyżej 0,05 to drift. Jeśli jest większa niż 0,15, pad zwykle wymaga czyszczenia lub wymiany modułu drążka.',h3:'Kalibracja',l3:'Kreator mierzy środek, pełny zakres i martwą strefę obu drążków oraz zakres triggerów. Wynik to profil, który możesz zapisać i użyć w grach lub programach.',start:'Rozpocznij kalibrację',cancel:'Anuluj',next:'Dalej',finish:'Zakończ',hw:'Ważne: co kalibracja zmienia',hwTxt:'Przeglądarka nie zapisuje nic w padzie. Kalibracja jest programowa: powstaje profil z poprawką środka, zakresu i martwej strefy. Sprzętowo, w samym padzie, da się kalibrować tylko niektóre modele (np. DualShock 4 i DualSense specjalnymi narzędziami). Windows ma też własny kalibrator: Win+R, wpisz joy.cpl, Właściwości, Ustawienia, Kalibruj.',h4:'Profil i eksport',res:'Wynik kalibracji',dl:'Pobierz profil (.json)',cp:'Kopiuj kod JS',imp:'Wczytaj profil',clr:'Usuń profil',code:'Kod do użycia w swoim programie',foot:'Darmowy program z rodziny Paker, licencja GPL-3.0. Profil jest zapisywany tylko w tej przeglądarce.',
+ how:'<li><b>Xbox 360 / One / Series:</b> kabel USB lub Bluetooth (Windows, Android, Linux, macOS).</li><li><b>PS3:</b> kabel USB. Na Windows bywa potrzebny sterownik (np. DsHidMini), przeglądarka widzi go wtedy jako Xbox.</li><li><b>PS4 / PS5:</b> kabel USB lub Bluetooth (przytrzymaj PS + Share/Create do migania).</li><li><b>Switch Pro, 8BitDo, Logitech i inne:</b> zwykle działają od razu.</li>',
+ none:'Brak pada – naciśnij przycisk',conn:'Połączony pad',noPad:'Nie wykryto pada',name:'Nazwa',type:'Typ',map:'Mapowanie',axes:'Osie',buttons:'Przyciski',std:'standardowe',nonstd:'niestandardowe',center:'Środek',noise:'Szum w spoczynku',range:'Zakres',circ:'Okrągłość',dz:'Martwa strefa',trgR:'Zakres trigger',none2:'Brak kalibracji – wykonaj kreator',saved:'Profil zapisany',
+ w0:'Gotowy do kalibracji.',w1:'Krok 1/3: puść oba drążki i triggery i nie dotykaj pada. Pomiar środka trwa 3 sekundy.',w2:'Krok 2/3: obracaj oba drążki do oporu po całym obwodzie, powoli, kilka razy. Potem kliknij Dalej.',w3:'Krok 3/3: wciśnij oba triggery (LT, RT) kilka razy do oporu i puść. Potem kliknij Zakończ.',w4:'Gotowe. Profil zapisany w przeglądarce i widoczny w teście na żywo.',w5:'Za mało ruchu drążków. Obróć je pełnym kołem i spróbuj ponownie.',wl:'Krok',nopadmsg:'Najpierw połącz pad (naciśnij na nim przycisk).'},
+en:{sub:'Test and calibrate Xbox, PlayStation and Switch gamepads',tag:'Check drift, deadzone, stick range and triggers. The result is saved as a calibration profile. Everything runs in your browser, no drivers needed.',install:'Install app',n1:'1. Connect',n2:'2. Live test',n3:'3. Calibration',n4:'4. Profile & export',h1:'Connect a gamepad',l1:'Plug the pad in by USB or Bluetooth, then press any button on it. The browser only shows the pad after a button press.',padsel:'Selected pad',rumble:'Rumble test',h2:'Live test',l2:'See how the pad reacts. The green dot is the raw value, the orange dot is the value with your calibration profile applied.',ls:'Left stick',rs:'Right stick',trg:'Triggers',btn:'Buttons',raw:'Raw axes',drift:'How to read drift',driftTxt:'With sticks released the value should be close to 0.00. Above 0.05 is drift. Above 0.15 the pad usually needs cleaning or a new stick module.',h3:'Calibration',l3:'The wizard measures centre, full range and deadzone of both sticks and the trigger range. The result is a profile you can save and use in games or programs.',start:'Start calibration',cancel:'Cancel',next:'Next',finish:'Finish',hw:'Important: what calibration changes',hwTxt:'The browser writes nothing to the pad. Calibration is software-side: a profile with centre, range and deadzone correction. Hardware calibration inside the pad is only possible on some models (e.g. DualShock 4 and DualSense with special tools). Windows has its own calibrator: Win+R, type joy.cpl, Properties, Settings, Calibrate.',h4:'Profile & export',res:'Calibration result',dl:'Download profile (.json)',cp:'Copy JS code',imp:'Load profile',clr:'Delete profile',code:'Code for your own program',foot:'Free program from the Paker family, GPL-3.0 licence. The profile is stored in this browser only.',
+ how:'<li><b>Xbox 360 / One / Series:</b> USB cable or Bluetooth (Windows, Android, Linux, macOS).</li><li><b>PS3:</b> USB cable. On Windows a driver may be needed (e.g. DsHidMini); the browser then sees it as an Xbox pad.</li><li><b>PS4 / PS5:</b> USB cable or Bluetooth (hold PS + Share/Create until it flashes).</li><li><b>Switch Pro, 8BitDo, Logitech and others:</b> usually work out of the box.</li>',
+ none:'No pad – press a button',conn:'Pad connected',noPad:'No pad detected',name:'Name',type:'Type',map:'Mapping',axes:'Axes',buttons:'Buttons',std:'standard',nonstd:'non-standard',center:'Centre',noise:'Rest noise',range:'Range',circ:'Roundness',dz:'Deadzone',trgR:'Trigger range',none2:'Not calibrated – run the wizard',saved:'Profile saved',
+ w0:'Ready to calibrate.',w1:'Step 1/3: release both sticks and triggers and do not touch the pad. Centre measurement takes 3 seconds.',w2:'Step 2/3: rotate both sticks to the limit around the full edge, slowly, several times. Then click Next.',w3:'Step 3/3: press both triggers (LT, RT) fully a few times and release. Then click Finish.',w4:'Done. Profile saved in the browser and used in the live test.',w5:'Too little stick movement. Rotate them in full circles and try again.',wl:'Step',nopadmsg:'Connect a pad first (press a button on it).'}};
+let L=(navigator.language||'pl').startsWith('pl')?'pl':'en';
+try{L=localStorage.getItem('gcp-lang')||L}catch(e){}
+const $=s=>document.querySelector(s),t=k=>T[L][k]??k;
+function applyLang(){document.documentElement.lang=L;document.querySelectorAll('[data-t]').forEach(e=>{const v=T[L][e.dataset.t];if(v==null)return;if(e.tagName==='OL')e.innerHTML=v;else e.textContent=v});
+ document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===L));wizRender();renderInfo();renderRes();}
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{L=b.dataset.lang;try{localStorage.setItem('gcp-lang',L)}catch(e){}applyLang()});
+
+// ---- stan ----
+let idx=null,prof=null,wiz=null;
+const BN=['A','B','X','Y','LB','RB','LT','RT','Back','Start','L3','R3','↑','↓','←','→','Home','Misc','','','','','',''];
+function pads(){return [...(navigator.getGamepads?navigator.getGamepads():[])].filter(Boolean)}
+function typeOf(g){const s=g.id.toLowerCase();
+ if(/054c|dualsense|dualshock|wireless controller|playstation|ps3|ps4|ps5/.test(s))return /0ce6|dualsense/.test(s)?'PlayStation 5 (DualSense)':/09cc|05c4|dualshock/.test(s)?'PlayStation 4 (DualShock 4)':/0268|ps3/.test(s)?'PlayStation 3':'PlayStation';
+ if(/045e|xbox|xinput/.test(s))return /0b12|0b13|series/.test(s)?'Xbox Series':/02ea|02e0|one/.test(s)?'Xbox One':/028e|360/.test(s)?'Xbox 360':'Xbox';
+ if(/057e|pro controller|switch/.test(s))return 'Nintendo Switch';return L==='pl'?'Inny pad':'Other pad'}
+function key(g){return 'gcp-prof-'+g.id}
+function loadProf(g){try{return JSON.parse(localStorage.getItem(key(g)))}catch(e){return null}}
+function saveProf(g,p){try{localStorage.setItem(key(g),JSON.stringify(p))}catch(e){}}
+function cur(){const a=pads();return a.find(g=>g.index===idx)||a[0]||null}
+
+function fillSel(){const a=pads(),s=$('#padSel');const sig=a.map(g=>g.index+g.id).join('|');if(s.dataset.sig===sig)return;s.dataset.sig=sig;
+ s.innerHTML=a.length?a.map(g=>`<option value="${g.index}">${g.index+1}. ${g.id.replace(/</g,'')}</option>`).join(''):`<option>${t('none')}</option>`;
+ if(a.length){if(!a.some(g=>g.index===idx))idx=a[0].index;s.value=idx;prof=loadProf(cur());renderRes();renderInfo()}
+ $('#chip').classList.toggle('on',!!a.length);$('#chipTxt').textContent=a.length?t('conn')+': '+typeOf(a.find(g=>g.index===idx)||a[0]):t('noPad')}
+$('#padSel').onchange=e=>{idx=+e.target.value;prof=loadProf(cur());renderRes();renderInfo();$('#chipTxt').textContent=t('conn')+': '+typeOf(cur())};
+addEventListener('gamepadconnected',()=>{$('#padSel').dataset.sig='';fillSel()});addEventListener('gamepaddisconnected',()=>{$('#padSel').dataset.sig='';fillSel()});
+$('#rumble').onclick=()=>{const g=cur();if(!g)return alert(t('nopadmsg'));const v=g.vibrationActuator;if(v?.playEffect)v.playEffect('dual-rumble',{duration:700,strongMagnitude:1,weakMagnitude:1});else if(g.hapticActuators?.[0])g.hapticActuators[0].pulse(1,700)};
+function renderInfo(){const g=cur(),e=$('#padInfo');if(!g){e.innerHTML=`<span>${t('noPad')}</span><b></b>`;return}
+ e.innerHTML=`<span>${t('type')}</span><b>${typeOf(g)}</b><span>${t('map')}</span><b>${g.mapping==='standard'?t('std'):t('nonstd')}</b><span>${t('axes')}</span><b>${g.axes.length}</b><span>${t('buttons')}</span><b>${g.buttons.length}</b>`}
+
+// ---- kalibracja matematyka ----
+function sc(v,c,mn,mx){const d=v>=c?(mx-c):(c-mn);return d>0.05?(v-c)/d:v-c}
+function applyStick(p,x,y){if(!p)return[x,y];let a=sc(x,p.cx,p.minx,p.maxx),b=sc(y,p.cy,p.miny,p.maxy);a=Math.max(-1,Math.min(1,a));b=Math.max(-1,Math.min(1,b));
+ const r=Math.hypot(a,b);if(r<p.dz)return[0,0];const k=Math.min(1,(r-p.dz)/(1-p.dz))/r;return[a*k,b*k]}
+function applyTrg(p,v){if(!p)return v;return Math.max(0,Math.min(1,(v-p.min)/Math.max(0.05,p.max-p.min)))}
+const f2=n=>(+n).toFixed(2);
+
+// ---- rysowanie ----
+function draw(cv,rawx,rawy,cx,cy,rim,dz){const c=cv.getContext('2d'),W=cv.width,R=W/2-14,o=W/2;c.clearRect(0,0,W,W);
+ const css=getComputedStyle(document.documentElement),line=getComputedStyle(cv).borderTopColor,ink=getComputedStyle(document.body).color;
+ c.strokeStyle=line;c.lineWidth=1.5;c.beginPath();c.arc(o,o,R,0,7);c.stroke();c.beginPath();c.moveTo(o-R,o);c.lineTo(o+R,o);c.moveTo(o,o-R);c.lineTo(o,o+R);c.stroke();
+ if(dz){c.setLineDash([4,4]);c.beginPath();c.arc(o,o,R*dz,0,7);c.stroke();c.setLineDash([])}
+ if(rim){c.strokeStyle='#2f6b3a';c.lineWidth=2;c.beginPath();rim.forEach((r,i)=>{const a=i/rim.length*Math.PI*2,x=o+Math.cos(a)*r*R,y=o+Math.sin(a)*r*R;i?c.lineTo(x,y):c.moveTo(x,y)});c.closePath();c.stroke()}
+ const dot=(x,y,col,rad)=>{c.fillStyle=col;c.beginPath();c.arc(o+x*R,o+y*R,rad,0,7);c.fill()};
+ dot(rawx,rawy,'#4cc35f',9);if(cx!=null)dot(cx,cy,'#f08a24',6)}
+
+// ---- kreator ----
+const S=()=>({rest:[],bucket:{L:Array(36).fill(0),R:Array(36).fill(0)},mm:{L:{minx:0,maxx:0,miny:0,maxy:0},R:{minx:0,maxx:0,miny:0,maxy:0}},tmin:[1,1],tmax:[0,0]});
+function sticks(g){return{L:[g.axes[0]||0,g.axes[1]||0],R:[g.axes[2]||0,g.axes[3]||0]}}
+function trgs(g){const b=g.buttons;return[b[6]?b[6].value:0,b[7]?b[7].value:0]}
+function wizRender(){const m=$('#wizMsg');if(!m)return;const ph=wiz?wiz.ph:0;
+ $('#wizStep').textContent=wiz?`${t('wl')} ${ph}/3`:'';m.textContent=wiz?t('w'+ph):(prof&&prof.at?t('w4'):t('w0'));
+ const go=$('#wizGo');go.textContent=!wiz?t('start'):ph===1?'…':ph===2?t('next'):t('finish');go.disabled=!!wiz&&ph===1;$('#wizCancel').hidden=!wiz;if(!wiz)$('#wizBar').style.width='0'}
+$('#wizCancel').onclick=()=>{wiz=null;wizRender()};
+$('#wizGo').onclick=()=>{const g=cur();if(!g){alert(t('nopadmsg'));return}
+ if(!wiz){wiz={ph:1,d:S(),t0:performance.now(),idx:g.index};wizRender();return}
+ if(wiz.ph===2){const n=[...wiz.d.bucket.L,...wiz.d.bucket.R].filter(v=>v>0.5).length;
+   const okL=wiz.d.bucket.L.filter(v=>v>0.5).length>=18,okR=wiz.d.bucket.R.filter(v=>v>0.5).length>=18;
+   if(!okL&&!okR){$('#wizMsg').textContent=t('w5');return}wiz.ph=3;wizRender();return}
+ if(wiz.ph===3)finishWiz()};
+function finishWiz(){const d=wiz.d,g=cur();const rest=d.rest;const p={v:1,pad:g.id,at:new Date().toISOString(),L:{},R:{},trg:{}};
+ for(const s of['L','R']){const xs=rest.map(r=>r[s][0]),ys=rest.map(r=>r[s][1]);const cx=xs.reduce((a,b)=>a+b,0)/xs.length,cy=ys.reduce((a,b)=>a+b,0)/ys.length;
+  const noise=Math.max(...rest.map(r=>Math.hypot(r[s][0]-cx,r[s][1]-cy)));const mm=d.mm[s];const have=d.bucket[s].filter(v=>v>0.5).length>=18;
+  const bk=d.bucket[s];
+  p[s]={cx,cy,minx:have?Math.min(mm.minx,cx-0.5):-1,maxx:have?Math.max(mm.maxx,cx+0.5):1,miny:have?Math.min(mm.miny,cy-0.5):-1,maxy:have?Math.max(mm.maxy,cy+0.5):1,noise,dz:Math.min(0.3,Math.max(0.03,Math.ceil((noise*1.5+0.01)*100)/100)),rim:bk.map(v=>+v.toFixed(3)),round:have?bk.reduce((a,b)=>a+b,0)/bk.length:null}}
+ p.trg={min:[Math.min(.2,d.tmin[0]),Math.min(.2,d.tmin[1])],max:[Math.max(.5,d.tmax[0]),Math.max(.5,d.tmax[1])]};
+ // trigger: jedna wartosc min/max jako srednia z obu
+ p.trgAvg={min:(p.trg.min[0]+p.trg.min[1])/2,max:Math.min(p.trg.max[0],p.trg.max[1])};
+ prof=p;saveProf(g,p);wiz=null;wizRender();renderRes()}
+function renderRes(){const e=$('#resStat'),c=$('#code');if(!e)return;
+ if(!prof||!prof.L){e.innerHTML=`<span>${t('none2')}</span><b></b>`;c.value='';return}
+ const r=(s,n)=>{const p=prof[s];const drift=p.noise;return `<span>${n} – ${t('center')}</span><b>${f2(p.cx)} / ${f2(p.cy)}</b><span>${n} – ${t('noise')}</span><b class="${drift>.15?'bad':drift>.05?'bad':'good'}">${f2(p.noise)}</b><span>${n} – ${t('range')} X</span><b>${f2(p.minx)} … ${f2(p.maxx)}</b><span>${n} – ${t('range')} Y</span><b>${f2(p.miny)} … ${f2(p.maxy)}</b><span>${n} – ${t('circ')}</span><b>${p.round!=null?Math.round(p.round*100)+'%':'–'}</b><span>${n} – ${t('dz')}</span><b>${f2(p.dz)}</b>`};
+ e.innerHTML=r('L',L==='pl'?'Lewy':'Left')+r('R',L==='pl'?'Prawy':'Right')+`<span>${t('trgR')}</span><b>${f2(prof.trgAvg.min)} … ${f2(prof.trgAvg.max)}</b>`;
+ c.value=`// Gamepad Calibration by Paker – profil: ${prof.pad}\nconst P=${JSON.stringify({L:strip(prof.L),R:strip(prof.R),trg:prof.trgAvg})};\nfunction scale(v,c,mn,mx){const d=v>=c?mx-c:c-mn;return d>0.05?(v-c)/d:v-c}\nfunction stick(p,x,y){let a=scale(x,p.cx,p.minx,p.maxx),b=scale(y,p.cy,p.miny,p.maxy);a=Math.max(-1,Math.min(1,a));b=Math.max(-1,Math.min(1,b));const r=Math.hypot(a,b);if(r<p.dz)return[0,0];const k=Math.min(1,(r-p.dz)/(1-p.dz))/r;return[a*k,b*k]}\nfunction trigger(p,v){return Math.max(0,Math.min(1,(v-p.min)/Math.max(0.05,p.max-p.min)))}\n// uzycie: const [x,y]=stick(P.L,gp.axes[0],gp.axes[1]); const lt=trigger(P.trg,gp.buttons[6].value);`}
+const strip=p=>({cx:+p.cx.toFixed(4),cy:+p.cy.toFixed(4),minx:+p.minx.toFixed(4),maxx:+p.maxx.toFixed(4),miny:+p.miny.toFixed(4),maxy:+p.maxy.toFixed(4),dz:p.dz});
+$('#dl').onclick=()=>{if(!prof)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(prof,null,2)],{type:'application/json'}));a.download='gamepad-profil.json';a.click()};
+$('#cp').onclick=()=>{const c=$('#code');c.select();try{navigator.clipboard.writeText(c.value)}catch(e){document.execCommand('copy')}};
+$('#imp').onclick=()=>$('#impF').click();
+$('#impF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const p=JSON.parse(await f.text());if(p.L&&p.R&&p.trgAvg){prof=p;const g=cur();if(g)saveProf(g,p);renderRes()}}catch(x){}e.target.value=''};
+$('#clr').onclick=()=>{const g=cur();if(g)try{localStorage.removeItem(key(g))}catch(e){}prof=null;renderRes();wizRender()};
+
+// ---- pętla ----
+const btnsEl=$('#btns');btnsEl.innerHTML=Array.from({length:17},(_,i)=>`<span>${BN[i]}</span>`).join('');
+function stats(el,x,y,cx,cy){const r=Math.hypot(x,y),d=Math.hypot(cx,cy);el.innerHTML=`<span>X / Y (raw)</span><b>${f2(x)} / ${f2(y)}</b><span>${L==='pl'?'Odchyłka':'Offset'}</span><b class="${r>.15?'bad':r>.05?'bad':'good'}">${f2(r)}</b><span>${L==='pl'?'Po kalibracji':'Calibrated'}</span><b>${f2(cx)} / ${f2(cy)}</b>`}
+function loop(now){fillSel();const g=cur();
+ if(g){const s=sticks(g),tr=trgs(g);
+  const out={};for(const k of['L','R']){out[k]=prof&&prof[k]?applyStick(prof[k],...s[k]):[s[k][0],s[k][1]]}
+  let rimL=null,rimR=null;if(wiz&&wiz.ph===2){rimL=wiz.d.bucket.L;rimR=wiz.d.bucket.R}else if(prof){rimL=prof.L?.rim;rimR=prof.R?.rim}
+  draw($('#cvL'),...s.L,...out.L,rimL,prof?.L?.dz);draw($('#cvR'),...s.R,...out.R,rimR,prof?.R?.dz);
+  stats($('#stL'),...s.L,...out.L);stats($('#stR'),...s.R,...out.R);
+  const tp=prof?.trgAvg;const lt=applyTrg(tp,tr[0]),rt=applyTrg(tp,tr[1]);$('#bLT').style.width=lt*100+'%';$('#bRT').style.width=rt*100+'%';$('#vLT').textContent=f2(tr[0])+' → '+f2(lt);$('#vRT').textContent=f2(tr[1])+' → '+f2(rt);
+  [...btnsEl.children].forEach((e,i)=>e.classList.toggle('on',!!g.buttons[i]?.pressed));
+  const ax=$('#axes');if(ax.children.length!==g.axes.length)ax.innerHTML=g.axes.map((_,i)=>`<div class="lbl"><span>${L==='pl'?'Oś':'Axis'} ${i}</span><span></span></div><div class="bar axis"><div></div></div>`).join('');
+  g.axes.forEach((v,i)=>{ax.children[i*2].lastChild.textContent=f2(v);ax.children[i*2+1].firstChild.style.left=(v+1)/2*100+'%'});
+  if(wiz&&wiz.idx===g.index){const d=wiz.d;
+   if(wiz.ph===1){const el=now-wiz.t0;$('#wizBar').style.width=Math.min(100,el/3000*100)+'%';d.rest.push({L:[...s.L],R:[...s.R]});if(el>=3000){wiz.ph=2;wizRender()}}
+   else if(wiz.ph===2){$('#wizBar').style.width='0';const c0=d.rest;for(const k of['L','R']){const cx=c0.reduce((a,r)=>a+r[k][0],0)/c0.length,cy=c0.reduce((a,r)=>a+r[k][1],0)/c0.length;const x=s[k][0],y=s[k][1],m=d.mm[k];
+     m.minx=Math.min(m.minx,x);m.maxx=Math.max(m.maxx,x);m.miny=Math.min(m.miny,y);m.maxy=Math.max(m.maxy,y);
+     const rr=Math.hypot(x-cx,y-cy);if(rr>0.4){const b=Math.floor(((Math.atan2(y-cy,x-cx)+Math.PI*2)%(Math.PI*2))/(Math.PI*2)*36)%36;d.bucket[k][b]=Math.max(d.bucket[k][b],Math.min(1,rr))}}}
+   else if(wiz.ph===3){for(let i=0;i<2;i++){d.tmin[i]=Math.min(d.tmin[i],tr[i]);d.tmax[i]=Math.max(d.tmax[i],tr[i])}}}}
+ requestAnimationFrame(loop)}
+let dip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('#installBtn').hidden=false});
+$('#installBtn').onclick=async()=>{if(dip){dip.prompt();dip=null;$('#installBtn').hidden=true}};
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+applyLang();fillSel();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
