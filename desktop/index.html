@@ -282,6 +282,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
     <div class="card"><h3 data-t="code">Kod do użycia w swoim programie</h3><textarea id="code" readonly spellcheck="false"></textarea></div>
   </div>
 
+  <div class="card" style="margin-top:16px" id="steamCard"><h3>Wartości dla Steama</h3><p class="lead" style="margin-top:0;font-size:13px" id="steamLead"></p><div class="stat" id="steamVals"></div></div>
   <div class="card" style="margin-top:16px" id="learnCard"><h3><span data-t="lrnT">Czego uczy się aplikacja</span><span class="chip" id="lrnN">0</span></h3>
     <p class="lead" style="margin-top:0" data-t="lrnLead">Po każdej kalibracji aplikacja zapamiętuje wynik (tylko w tej przeglądarce) i porównuje go z poprzednimi dla tego samego modelu pada. Dzięki temu wykrywa narastający drift, dobiera martwą strefę i ocenia jakość pomiaru.</p>
     <div class="cols"><div><div class="stat" id="lrnStat"></div><div id="lrnTips" class="msg" hidden></div></div>
@@ -395,7 +396,7 @@ function finishWiz(){const d=wiz.d,g=cur();const rest=d.rest;const p={v:1,pad:g.
  // trigger: jedna wartosc min/max jako srednia z obu
  p.trgAvg={min:(p.trg.min[0]+p.trg.min[1])/2,max:Math.min(p.trg.max[0],p.trg.max[1])};
  prof=p;saveProf(g,p);wiz=null;wizRender();renderRes()}
-function renderRes(){const e=$('#resStat'),c=$('#code');if(!e)return;
+function renderRes(){const e=$('#resStat'),c=$('#code');if(!e)return;try{renderSteam()}catch(x){}
  if(!prof||!prof.L){e.innerHTML=`<span>${t('none2')}</span><b></b>`;c.value='';return}
  const r=(s,n)=>{const p=prof[s];const drift=p.noise;return `<span>${n} – ${t('center')}</span><b>${f2(p.cx)} / ${f2(p.cy)}</b><span>${n} – ${t('noise')}</span><b class="${drift>.15?'bad':drift>.05?'bad':'good'}">${f2(p.noise)}</b><span>${n} – ${t('range')} X</span><b>${f2(p.minx)} … ${f2(p.maxx)}</b><span>${n} – ${t('range')} Y</span><b>${f2(p.miny)} … ${f2(p.maxy)}</b><span>${n} – ${t('circ')}</span><b>${p.round!=null?Math.round(p.round*100)+'%':'–'}</b><span>${n} – ${t('dz')}</span><b>${f2(p.dz)}</b>`};
  e.innerHTML=r('L',L==='pl'?'Lewy':'Left')+r('R',L==='pl'?'Prawy':'Right')+`<span>${t('trgR')}</span><b>${f2(prof.trgAvg.min)} … ${f2(prof.trgAvg.max)}</b>`;
@@ -573,6 +574,17 @@ function driftCheck(g){const bar=$('#driftBar');if(!g){bar.hidden=true;return}
  bar.innerHTML=(L==='pl'?'<b>Wykryto dryf w spoczynku:</b> ':'<b>Resting drift detected:</b> ')+bad.map(b=>nm(b[0])+' '+b[1].toFixed(2)).join(', ')+(L==='pl'?'. Puść drążki i uruchom kalibrację w zakładce Kalibracja, żeby zapisać profil z martwą strefą. W padach Xbox nie da się tego zapisać w samym padzie, profil działa w programie. Przy dryfie powyżej ok. 0,2 zwykle pomaga wymiana modułu drążka.':'. Release the sticks and run the calibration tab to create a profile with a deadzone. Xbox pads cannot store this inside the pad, the profile works in the app. Drift above about 0.2 usually needs a new stick module.');
  bar.hidden=false}
 Object.assign(T.pl,{hwInfoT:'Informacje o padzie'});Object.assign(T.en,{hwInfoT:'Pad information'});
+
+// ---- wartości dla Steama (Steam > Ustawienia > Kontroler > Kalibracja i ustawienia zaawansowane) ----
+function renderSteam(){const e=$('#steamVals'),l=$('#steamLead');if(!e)return;
+ l.textContent=X('Steam trzyma kalibrację u siebie, nie w padzie, i nie koryguje przesunięcia środka. Poniższe liczby wynikają z Twojego pomiaru: wpisz je w ustawieniach Steama jako martwą strefę wewnętrzną. Skala 0–32767, wartości orientacyjne.','Steam stores calibration itself, not in the pad, and does not correct a shifted centre. The numbers below come from your measurement: enter them in Steam as the inner deadzone. Scale 0–32767, indicative values.');
+ if(!prof||!prof.L){e.innerHTML='<span>–</span><b>'+X('Najpierw skalibruj pad.','Calibrate the pad first.')+'</b>';return}
+ const R=(k,v,c)=>`<span>${k}</span><b${c?` class="${c}"`:''}>${v}</b>`;let h='';
+ for(const k of['L','R']){const q=prof[k];if(!q)continue;const n=k==='L'?X('Lewy','Left'):X('Prawy','Right');
+  const need=Math.max(q.dz,Math.hypot(q.cx,q.cy)+q.noise),pts=Math.min(32767,Math.max(2000,Math.round(need*32767)));
+  const reach=Math.min(Math.abs(q.minx),q.maxx,Math.abs(q.miny),q.maxy),out=Math.round(Math.max(0,Math.min(.3,1-reach))*32767);
+  h+=R(n+' – '+X('martwa strefa wewnętrzna','inner deadzone'),pts+' ('+Math.round(pts/327.67)+'%)',need>.2?'bad':'good')+R(n+' – '+X('martwa strefa zewnętrzna','outer deadzone'),out+' ('+Math.round(out/327.67)+'%)')}
+ h+=R(X('Uwaga','Note'),X('Powyżej ok. 20% to już zużyty moduł drążka.','Above about 20% the stick module is worn.'));e.innerHTML=h}
 applyLang();requestAnimationFrame(loop2);
 
 // ================= pełny podgląd kalibracji + uczenie się na historii =================
@@ -691,6 +703,5 @@ addEventListener('gamepaddisconnected',e=>logw(X('Odłączono pad.','Pad disconn
 if(prof&&prof.L)renderRep(analyse(prof));
 applyLang();
 </script>
-<script src="paker-ads.js" data-app="gamepad-calibration" defer></script>
 </body>
 </html>
