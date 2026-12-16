@@ -208,7 +208,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
       <h3 style="margin-top:16px"><span data-t="hist">Historia przycisków</span><button class="btn sm" id="histClr" data-t="clear">Wyczyść</button></h3><div class="hist" id="hist"></div>
     </div>
     <div style="display:grid;gap:16px">
-      <div class="card"><h3><span data-t="sticks">Drążki</span><button class="btn sm" id="trClr" data-t="clearTr">Wyczyść ślad</button></h3>
+      <div class="card"><h3><span data-t="sticks">Drążki</span><span style="display:inline-flex;gap:6px"><button class="btn sm" id="zoomBtn" aria-pressed="false">Zoom ×10</button><button class="btn sm" id="trClr" data-t="clearTr">Wyczyść ślad</button></span></h3>
         <div class="trails"><div><div class="lbl"><span data-t="ls">Lewy drążek</span></div><canvas id="cvL" width="360" height="360"></canvas><div class="stat" id="stL"></div></div>
         <div><div class="lbl"><span data-t="rs">Prawy drążek</span></div><canvas id="cvR" width="360" height="360"></canvas><div class="stat" id="stR"></div></div></div>
         <div class="legend"><span><i style="background:#4cc35f"></i><span data-t="lgRaw">surowa wartość</span></span><span><i style="background:#f08a24"></i><span data-t="lgCal">po profilu</span></span><span><i style="background:rgba(240,138,36,.5)"></i><span data-t="lgTr">ślad ruchu</span></span></div>
@@ -265,6 +265,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
       <div class="bar" style="margin-top:8px"><div id="hwBar"></div></div>
     </div>
     <div style="display:grid;gap:16px">
+      <div class="card" id="hwInfoCard"><h3 data-t="hwInfoT">Informacje o padzie</h3><div class="stat" id="hwInfo"><span>–</span><b>–</b></div><div class="row"><button class="btn" id="hwReset" disabled>Uruchom ponownie pad</button></div></div>
       <div class="msg" data-t="warn3b"></div>
       <div class="info" style="margin:0"><b class="k" data-t="hwOrder">Kolejność</b><span data-t="hwOrderTxt"></span></div>
     </div>
@@ -361,15 +362,16 @@ const f2=n=>(+n).toFixed(2);
 
 // ---- rysowanie ----
 const TR={cvL:[],cvR:[]};
-function draw(cv,rawx,rawy,cx,cy,rim,dz){const c=cv.getContext('2d'),W=cv.width,R=W/2-14,o=W/2;c.clearRect(0,0,W,W);
+var ZM=1;function draw(cv,rawx,rawy,cx,cy,rim,dz){const c=cv.getContext('2d'),W=cv.width,R=W/2-14,o=W/2,Z=ZM;c.clearRect(0,0,W,W);
  const css=getComputedStyle(document.documentElement),line=getComputedStyle(cv).borderTopColor,ink=getComputedStyle(document.body).color;
  c.strokeStyle=line;c.lineWidth=1.5;c.beginPath();c.arc(o,o,R,0,7);c.stroke();c.beginPath();c.moveTo(o-R,o);c.lineTo(o+R,o);c.moveTo(o,o-R);c.lineTo(o,o+R);c.stroke();
- if(dz){c.setLineDash([4,4]);c.beginPath();c.arc(o,o,R*dz,0,7);c.stroke();c.setLineDash([])}
- if(rim){c.strokeStyle='#2f6b3a';c.lineWidth=2;c.beginPath();rim.forEach((r,i)=>{const a=i/rim.length*Math.PI*2,x=o+Math.cos(a)*r*R,y=o+Math.sin(a)*r*R;i?c.lineTo(x,y):c.moveTo(x,y)});c.closePath();c.stroke()}
- const tr=TR[cv.id];if(tr&&tr.length>1){c.strokeStyle='rgba(240,138,36,.5)';c.lineWidth=2;c.lineJoin='round';c.beginPath();tr.forEach((p,i)=>{const X=o+p[0]*R,Y=o+p[1]*R;i?c.lineTo(X,Y):c.moveTo(X,Y)});c.stroke()}
- const dot=(x,y,col,rad)=>{c.fillStyle=col;c.beginPath();c.arc(o+x*R,o+y*R,rad,0,7);c.fill()};
+ if(dz){c.setLineDash([4,4]);c.beginPath();c.arc(o,o,Math.min(R,R*dz*Z),0,7);c.stroke();c.setLineDash([])}
+ if(rim&&Z===1){c.strokeStyle='#2f6b3a';c.lineWidth=2;c.beginPath();rim.forEach((r,i)=>{const a=i/rim.length*Math.PI*2,x=o+Math.cos(a)*r*R,y=o+Math.sin(a)*r*R;i?c.lineTo(x,y):c.moveTo(x,y)});c.closePath();c.stroke()}
+ const tr=TR[cv.id];if(tr&&tr.length>1){c.strokeStyle='rgba(240,138,36,.5)';c.lineWidth=2;c.lineJoin='round';c.beginPath();tr.forEach((p,i)=>{const X=o+Math.max(-1,Math.min(1,p[0]*Z))*R,Y=o+Math.max(-1,Math.min(1,p[1]*Z))*R;i?c.lineTo(X,Y):c.moveTo(X,Y)});c.stroke()}
+ const dot=(x,y,col,rad)=>{c.fillStyle=col;c.beginPath();c.arc(o+Math.max(-1,Math.min(1,x*Z))*R,o+Math.max(-1,Math.min(1,y*Z))*R,rad,0,7);c.fill()};if(Z>1){c.fillStyle=ink;c.font='12px system-ui';c.fillText('×'+Z,8,16)}
  dot(rawx,rawy,'#4cc35f',9);if(cx!=null)dot(cx,cy,'#f08a24',6)}
 
+$('#zoomBtn').onclick=e=>{ZM=ZM===1?10:1;e.target.setAttribute('aria-pressed',ZM>1);e.target.textContent=ZM>1?'Zoom ×1':'Zoom ×10';TR.cvL.length=0;TR.cvR.length=0};
 // ---- kreator ----
 const S=()=>({rest:[],bucket:{L:Array(36).fill(0),R:Array(36).fill(0)},mm:{L:{minx:0,maxx:0,miny:0,maxy:0},R:{minx:0,maxx:0,miny:0,maxy:0}},tmin:[1,1],tmax:[0,0]});
 function sticks(g){return{L:[g.axes[0]||0,g.axes[1]||0],R:[g.axes[2]||0,g.axes[3]||0]}}
@@ -450,7 +452,25 @@ $('#hwOk').onchange=hwUi;
 $('#hwConn').onclick=async()=>{if(!navigator.hid){hwMsg('hwNoHid');return}
  try{const ds=await navigator.hid.requestDevice({filters:[0x05c4,0x09cc,0x0ce6].map(p=>({vendorId:SONY,productId:p}))});if(!ds.length)return;const d=ds[0];
   if(!HWID[d.productId]){hwMsg('hwNoSupport');return}if(!d.opened)await d.open();HW.d=d;HW.m=HWID[d.productId];
-  $('#hwName').textContent=(HW.m==='DS4'?'DualShock 4':'DualSense')+' ('+d.productName+')';$('#hwDot').parentNode.classList.add('on');hwMsg('hwConnected')}catch(e){hwMsg('hwFail')}hwUi()};
+  $('#hwName').textContent=(HW.m==='DS4'?'DualShock 4':'DualSense')+' ('+d.productName+')';$('#hwDot').parentNode.classList.add('on');hwMsg('hwConnected');hwInfo()}catch(e){hwMsg('hwFail')}hwUi()};
+
+// ---- informacje o padzie (tylko odczyt; offsety i modele płytek wg dualshock-tools, MIT) ----
+const ascii=a=>String.fromCharCode(...a.filter(x=>x>31&&x<127)).trim();
+function boardOf(h){const a=h>>8;return a===0x31?'JDM-001':a===0x43?'JDM-011':a===0x54?'JDM-030':(a>=0x64&&a<=0x74)?'JDM-040':((a>=0x81&&a<=0x83)||a===0x93)?'JDM-020':(a===0xa4||a===0x90||a===0xa0)?'JDM-050':a===0xb0?'JDM-055 (Scuf?)':a===0xb4?'JDM-055':X('nieznany','unknown')}
+const h4=n=>n.toString(16).toUpperCase().padStart(4,'0');
+async function hwInfo(){const e=$('#hwInfo'),R=(k,v)=>`<span>${k}</span><b>${String(v).replace(/</g,'')}</b>`;
+ if(!HW.d){e.innerHTML=R('–','–');return}
+ let h=R(X('Pad','Pad'),HW.d.productName||'–')+R('VID:PID','054C:'+HW.d.productId.toString(16).toUpperCase().padStart(4,'0'));
+ if(HW.m==='DS4'){try{const b=await hwRecv(0xa3);if(b[0]!==0xa3||b.length<45)throw 0;
+   const w=o=>b[o]|(b[o+1]<<8),hm=w(0x21),hn=w(0x23),sm=(b[0x25]|(b[0x26]<<8)|(b[0x27]<<16)|(b[0x28]<<24))>>>0,sn=w(0x29);
+   h+=R(X('Data produkcji','Build date'),ascii(b.slice(1,0x10))+' '+ascii(b.slice(0x10,0x20)))+R(X('Wersja HW','HW version'),h4(hm)+':'+h4(hn))+R(X('Wersja SW','SW version'),h4(sm&0xffff)+':'+h4(sn))+R(X('Model płytki','Board model'),boardOf(hn));
+   let clone=false;try{await Promise.race([HW.d.receiveFeatureReport(0x81),new Promise((_,r)=>setTimeout(()=>r(0),1000))])}catch(x){clone=true}
+   h+=R(X('Rodzaj','Type'),clone?X('prawdopodobny klon','probable clone'):X('oryginał','original'));
+   if(!clone){try{const m=(await hwRecv(0x12)).slice(1,7).reverse().map(x=>x.toString(16).toUpperCase().padStart(2,'0')).join(':');h+=R('Bluetooth',m)}catch(x){}}
+  }catch(x){h+=R(X('Wersje','Versions'),X('nie udało się odczytać','could not read'))+R(X('Rodzaj','Type'),X('prawdopodobny klon','probable clone'))}}
+ else h+=R(X('Rodzaj','Type'),'DualSense');
+ e.innerHTML=h;$('#hwReset').disabled=HW.m!=='DS4'}
+$('#hwReset').onclick=async()=>{if(!HW.d||HW.m!=='DS4')return;try{await hwSend(0xa0,[4,1,0])}catch(e){}HW.d=null;$('#hwName').textContent='–';$('#hwDot').parentNode.classList.remove('on');hwMsg('hwIdle');hwUi();$('#hwInfo').innerHTML='<span>–</span><b>'+X('Pad uruchomił się ponownie. Połącz go znowu.','The pad restarted. Connect it again.')+'</b>';$('#hwReset').disabled=true};
 async function hwGuard(fn){if(!$('#hwOk').checked){hwMsg('hwNeedAgree');return}HW.busy=true;hwUi();$('#hwBar').style.width='30%';
  try{await fn()}catch(e){HW.step=null;hwMsg('hwFail');console.error(e)}HW.busy=false;$('#hwBar').style.width='0';hwUi()}
 $('#hwC').onclick=()=>{HW.step='c0';hwMsg('hwCStart');hwUi()};
@@ -552,6 +572,7 @@ function driftCheck(g){const bar=$('#driftBar');if(!g){bar.hidden=true;return}
  const nm=k=>k==='L'?(L==='pl'?'lewy':'left'):(L==='pl'?'prawy':'right');
  bar.innerHTML=(L==='pl'?'<b>Wykryto dryf w spoczynku:</b> ':'<b>Resting drift detected:</b> ')+bad.map(b=>nm(b[0])+' '+b[1].toFixed(2)).join(', ')+(L==='pl'?'. Puść drążki i uruchom kalibrację w zakładce Kalibracja, żeby zapisać profil z martwą strefą. W padach Xbox nie da się tego zapisać w samym padzie, profil działa w programie. Przy dryfie powyżej ok. 0,2 zwykle pomaga wymiana modułu drążka.':'. Release the sticks and run the calibration tab to create a profile with a deadzone. Xbox pads cannot store this inside the pad, the profile works in the app. Drift above about 0.2 usually needs a new stick module.');
  bar.hidden=false}
+Object.assign(T.pl,{hwInfoT:'Informacje o padzie'});Object.assign(T.en,{hwInfoT:'Pad information'});
 applyLang();requestAnimationFrame(loop2);
 
 // ================= pełny podgląd kalibracji + uczenie się na historii =================
@@ -575,17 +596,20 @@ function covDraw(cv,bk){const c=cv.getContext('2d'),W=cv.width,o=W/2,R=W/2-12;c.
  for(let i=0;i<36;i++){const a0=i/36*Math.PI*2,a1=(i+1)/36*Math.PI*2,v=bk?bk[i]:0;c.beginPath();c.moveTo(o,o);c.arc(o,o,R*(.35+.65*Math.min(1,v)),a0,a1);c.closePath();
   c.fillStyle=v>.5?'rgba(76,195,95,.75)':v>0?'rgba(240,138,36,.55)':'rgba(128,128,128,.12)';c.fill();c.strokeStyle='rgba(128,128,128,.35)';c.lineWidth=1;c.stroke()}
  c.strokeStyle='rgba(128,128,128,.6)';c.lineWidth=1.5;c.beginPath();c.arc(o,o,R,0,7);c.stroke()}
+function circErr(bk){const r=bk.filter(v=>v>.5);if(r.length<12)return null;const m=r.reduce((a,b)=>a+b,0)/r.length;return r.reduce((a,b)=>a+Math.abs(b-m),0)/r.length/m*100}
+function circRow(bk){const e=bk?circErr(bk):null;return e==null?rowS(X('Okrągłość (błąd)','Roundness (error)'),'–'):rowS(X('Okrągłość (błąd)','Roundness (error)'),e.toFixed(1)+'% '+(e<5?X('dobra','good'):e<10?X('średnia','fair'):X('zużyty drążek','worn stick')),e<5?'good':e<10?'':'bad')}
+function quads(bk){let n=0;for(let q=0;q<4;q++){let c=0;for(let i=q*9;i<q*9+9;i++)if(bk[i]>.5)c++;if(c>=7)n++}return n}
 const rowS=(k,v,cls)=>`<span>${k}</span><b${cls?` class="${cls}"`:''}>${v}</b>`;
 function liveStats(){const g=cur();const ph=wiz?wiz.ph:0;
- $('#lvPh').textContent=wiz?(X('krok ','step ')+ph+'/3'):(prof?X('profil gotowy','profile ready'):X('bezczynny','idle'));
+ $('#lvPh').textContent=wiz?(X('krok ','step ')+ph+'/3'+(wiz.d&&wiz.d.bucket?' · L:'+quads(wiz.d.bucket.L)+'/4 R:'+quads(wiz.d.bucket.R)+'/4':'')):(prof?X('profil gotowy','profile ready'):X('bezczynny','idle'));
  const d=wiz?wiz.d:null;
  for(const k of['L','R']){const el=$('#lv'+k),cv=$('#cov'+k);
-  if(!d){covDraw(cv,prof&&prof[k]?prof[k].rim:null);const p=prof&&prof[k];el.innerHTML=p?rowS(X('Środek','Centre'),f2(p.cx)+' / '+f2(p.cy))+rowS(X('Szum (max)','Noise (max)'),f2(p.noise),p.noise>.05?'bad':'good')+rowS(X('Zakres X','Range X'),f2(p.minx)+' … '+f2(p.maxx))+rowS(X('Zakres Y','Range Y'),f2(p.miny)+' … '+f2(p.maxy))+rowS(X('Martwa strefa','Deadzone'),f2(p.dz)):rowS('–','–');
+  if(!d){covDraw(cv,prof&&prof[k]?prof[k].rim:null);const p=prof&&prof[k];el.innerHTML=p?rowS(X('Środek','Centre'),f2(p.cx)+' / '+f2(p.cy))+rowS(X('Szum (max)','Noise (max)'),f2(p.noise),p.noise>.05?'bad':'good')+rowS(X('Zakres X','Range X'),f2(p.minx)+' … '+f2(p.maxx))+rowS(X('Zakres Y','Range Y'),f2(p.miny)+' … '+f2(p.maxy))+rowS(X('Martwa strefa','Deadzone'),f2(p.dz))+circRow(p.rim):rowS('–','–');
    $('#cov'+k+'p').textContent=p&&p.round!=null?Math.round(p.rim.filter(v=>v>.5).length/36*100)+'%':'–';continue}
   const r=d.rest,xs=r.map(q=>q[k][0]),ys=r.map(q=>q[k][1]);const cx=xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:0,cy=ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:0;
   const nz=xs.length?Math.max(...xs.map((x,i)=>Math.hypot(x-cx,y0(ys,i)-cy))):0;const m=d.mm[k],bk=d.bucket[k],cov=bk.filter(v=>v>.5).length;
   covDraw(cv,bk);$('#cov'+k+'p').textContent=Math.round(cov/36*100)+'%';
-  el.innerHTML=rowS(X('Próbki','Samples'),r.length)+rowS(X('Środek','Centre'),f2(cx)+' / '+f2(cy))+rowS(X('Szum σ X / Y','Noise σ X / Y'),f2(sd(xs))+' / '+f2(sd(ys)))+rowS(X('Szum (max)','Noise (max)'),f2(nz),nz>.05?'bad':'good')+rowS(X('Min / max X','Min / max X'),f2(m.minx)+' / '+f2(m.maxx))+rowS(X('Min / max Y','Min / max Y'),f2(m.miny)+' / '+f2(m.maxy))+rowS(X('Pokrycie okręgu','Circle coverage'),cov+'/36')}
+  el.innerHTML=rowS(X('Próbki','Samples'),r.length)+rowS(X('Środek','Centre'),f2(cx)+' / '+f2(cy))+rowS(X('Szum σ X / Y','Noise σ X / Y'),f2(sd(xs))+' / '+f2(sd(ys)))+rowS(X('Szum (max)','Noise (max)'),f2(nz),nz>.05?'bad':'good')+rowS(X('Min / max X','Min / max X'),f2(m.minx)+' / '+f2(m.maxx))+rowS(X('Min / max Y','Min / max Y'),f2(m.miny)+' / '+f2(m.maxy))+rowS(X('Pokrycie okręgu','Circle coverage'),cov+'/36')+rowS(X('Ćwiartki','Quadrants'),quads(bk)+'/4')+circRow(bk)}
  const tl=$('#lvT');if(d)tl.innerHTML=rowS('LT min / max',f2(d.tmin[0])+' / '+f2(d.tmax[0]))+rowS('RT min / max',f2(d.tmin[1])+' / '+f2(d.tmax[1]));
  else tl.innerHTML=prof&&prof.trgAvg?rowS(X('Zakres','Range'),f2(prof.trgAvg.min)+' … '+f2(prof.trgAvg.max)):rowS('–','–')}
 const y0=(a,i)=>a[i];
