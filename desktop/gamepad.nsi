@@ -1,4 +1,4 @@
-; Instalator „Gamepad Calibration by Paker” – NSIS 3, kodowanie UTF-8
+﻿; Instalator „Gamepad Calibration by Paker” – NSIS 3, kodowanie UTF-8
 Unicode true
 ManifestDPIAware true
 !define APPNAME "Gamepad Calibration by Paker"
@@ -63,8 +63,8 @@ Page custom LangPageShow LangPageLeave
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 
-!insertmacro MUI_LANGUAGE "Polish"
 !insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "Polish"
 !include "langpage.nsh"
 !insertmacro MUI_RESERVEFILE_LANGDLL
 
