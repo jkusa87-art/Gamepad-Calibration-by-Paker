@@ -10,3 +10,7 @@ Darmowe narzędzie w przeglądarce do testu i kalibracji padów Xbox 360/One/Ser
 Uwaga: kalibracja jest programowa (przeglądarka nie zapisuje nic w padzie).
 
 Licencja: GPL-3.0. Nazwa „Paker” i grafiki nie są objęte GPL.
+
+## Standard
+
+Program trzyma się [standardu programów Paker](https://jkusa87-art.github.io/STANDARD.md): instalator, ikona i animacja, 14 języków, motyw, pasek banerowy.
