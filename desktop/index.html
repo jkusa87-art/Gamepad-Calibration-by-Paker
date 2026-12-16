@@ -184,6 +184,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
 <main>
 <!-- TEST -->
 <div class="panel" id="p-test">
+  <div id="driftBar" hidden style="margin:0 0 14px;padding:12px 16px;border:1px solid #f08a24;border-radius:12px;background:rgba(240,138,36,.1);font-size:14px"></div>
   <div class="cols">
     <div class="card"><h3><span data-t="ctl">Pad na żywo</span><span class="pills" style="margin:0"><button class="btn sm" id="rumble" data-t="rumble">Test wibracji</button></span></h3>
       <svg class="pad" viewBox="0 0 520 330" role="img" aria-label="Pad">
@@ -297,6 +298,8 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
     <div class="card"><h3 data-t="padsel">Wybrany pad</h3>
       <select id="padSel" aria-label="Pad" style="width:100%"></select>
       <div class="stat" style="margin-top:12px" id="padInfo"></div>
+      <label id="xmWrap" style="display:none;margin-top:12px;font-size:13px">Model Xbox: <select id="xModel" style="margin-left:6px"><option value="">Xbox (XInput)</option><option>Xbox 360</option><option>Xbox One</option><option>Xbox Elite</option><option>Xbox Series</option></select></label>
+      <p id="xmNote" style="display:none;font-size:12px;opacity:.7;margin:6px 0 0">Windows podaje każdy pad XInput jako „Xbox 360", dlatego dokładny model możesz wskazać ręcznie.</p>
     </div>
   </div>
 </div>
@@ -326,7 +329,12 @@ const BN=['A','B','X','Y','LB','RB','LT','RT','Back','Start','L3','R3','↑','�
 function pads(){return [...(navigator.getGamepads?navigator.getGamepads():[])].filter(Boolean)}
 function typeOf(g){const s=g.id.toLowerCase();
  if(/054c|dualsense|dualshock|wireless controller|playstation|ps3|ps4|ps5/.test(s))return /0ce6|dualsense/.test(s)?'PlayStation 5 (DualSense)':/09cc|05c4|dualshock/.test(s)?'PlayStation 4 (DualShock 4)':/0268|ps3/.test(s)?'PlayStation 3':'PlayStation';
- if(/045e|xbox|xinput/.test(s))return /0b12|0b13|series/.test(s)?'Xbox Series':/02ea|02e0|one/.test(s)?'Xbox One':/028e|360/.test(s)?'Xbox 360':'Xbox';
+ if(/045e|xbox|xinput/.test(s)){
+  const m=s.match(/product:\s*([0-9a-f]{4})/);const pid=m?m[1]:'';
+  if(pid){if(/^(0b12|0b13|0b20|0b21|0b22)$/.test(pid))return 'Xbox Series';if(/^(02e3|0b00|0b05)$/.test(pid))return 'Xbox Elite';if(/^(02d1|02dd|02ea|02fd|02e0|02ff|0719)$/.test(pid))return 'Xbox One';if(pid==='028e'||pid==='028f'||pid==='0291')return 'Xbox 360'}
+  if(/series/.test(s))return 'Xbox Series';if(/elite/.test(s))return 'Xbox Elite';
+  if(/xinput/.test(s)||/xbox 360/.test(s)){let o='';try{o=localStorage.getItem('gcp-xmodel')||''}catch(e){}return o||'Xbox (XInput)'}
+  if(/xbox one|one/.test(s))return 'Xbox One';return 'Xbox'}
  if(/057e|pro controller|switch/.test(s))return 'Nintendo Switch';return L==='pl'?'Inny pad':'Other pad'}
 function key(g){return 'gcp-prof-'+g.id}
 function loadProf(g){try{return JSON.parse(localStorage.getItem(key(g)))}catch(e){return null}}
@@ -339,8 +347,9 @@ function fillSel(){const a=pads(),s=$('#padSel');const sig=a.map(g=>g.index+g.id
  $('#chip').classList.toggle('on',!!a.length);$('#chipTxt').textContent=a.length?t('conn')+': '+typeOf(a.find(g=>g.index===idx)||a[0]):t('noPad')}
 $('#padSel').onchange=e=>{idx=+e.target.value;prof=loadProf(cur());renderRes();renderInfo();$('#chipTxt').textContent=t('conn')+': '+typeOf(cur())};
 addEventListener('gamepadconnected',()=>{$('#padSel').dataset.sig='';fillSel()});addEventListener('gamepaddisconnected',()=>{$('#padSel').dataset.sig='';fillSel()});
+$('#xModel').onchange=e=>{try{localStorage.setItem('gcp-xmodel',e.target.value)}catch(x){}$('#padSel').dataset.sig='';fillSel();renderInfo()};
 $('#rumble').onclick=()=>{const g=cur();if(!g)return alert(t('nopadmsg'));const v=g.vibrationActuator;if(v?.playEffect)v.playEffect('dual-rumble',{duration:700,strongMagnitude:1,weakMagnitude:1});else if(g.hapticActuators?.[0])g.hapticActuators[0].pulse(1,700)};
-function renderInfo(){const g=cur(),e=$('#padInfo');if(!g){e.innerHTML=`<span>${t('noPad')}</span><b></b>`;return}
+function renderInfo(){const g=cur(),e=$('#padInfo');try{const gen=g&&/xinput/i.test(g.id)&&!/product:/i.test(g.id)&&/045e|xbox|xinput/i.test(g.id.toLowerCase());$('#xmWrap').style.display=$('#xmNote').style.display=gen?'':'none';if(gen)$('#xModel').value=localStorage.getItem('gcp-xmodel')||''}catch(x){}if(!g){e.innerHTML=`<span>${t('noPad')}</span><b></b>`;return}
  e.innerHTML=`<span>${t('type')}</span><b>${typeOf(g)}</b><span>${t('map')}</span><b>${g.mapping==='standard'?t('std'):t('nonstd')}</b><span>${t('axes')}</span><b>${g.axes.length}</b><span>${t('buttons')}</span><b>${g.buttons.length}</b>`}
 
 // ---- kalibracja matematyka ----
@@ -529,8 +538,20 @@ function loop2(){const g=cur();tickN++;
   const o=(k,cx,cy,id)=>{const e=$('#'+id);e.setAttribute('cx',cx+k[0]*14);e.setAttribute('cy',cy+k[1]*14)};o(s.L,150,135,'thL');o(s.R,318,218,'thR');
   g.buttons.forEach((b,i)=>{if(b.pressed&&!prevB[i]){const nm=i===0&&plat==='ps'?'✕':i===1&&plat==='ps'?'○':i===2&&plat==='ps'?'□':i===3&&plat==='ps'?'△':(BN[i]||'B'+i);pushHist(nm)}prevB[i]=b.pressed});
  }
- if(tickN%10===0)tick();
+ if(tickN%10===0){tick();try{driftCheck(g)}catch(e){}}
  requestAnimationFrame(loop2)}
+
+// ---- wykrywanie dryfu w spoczynku ----
+var driftT={L:0,R:0};const nm0=k=>k==='L'?(L==='pl'?'lewy':'left'):(L==='pl'?'prawy':'right');
+function driftCheck(g){const bar=$('#driftBar');if(!g){bar.hidden=true;return}
+ const s=sticks(g),idle=!g.buttons.some(b=>b.pressed),now=Date.now(),bad=[];
+ for(const k of ['L','R']){const m=Math.hypot(s[k][0],s[k][1]);if(idle&&m>.06&&m<.5){if(!driftT[k])driftT[k]=now;if(now-driftT[k]>2500)bad.push([k,m])}else driftT[k]=0}
+ if(!bad.length){
+  const mis=[];if(idle&&prof)for(const k of ['L','R']){if(prof[k]&&Math.hypot(...s[k])<.03){const o=applyStick(prof[k],...s[k]);if(Math.hypot(o[0],o[1])>.05)mis.push(nm0(k)+' '+Math.hypot(o[0],o[1]).toFixed(2))}}
+  if(mis.length){bar.innerHTML=(L==='pl'?'<b>Zapisany profil nie pasuje do tego pada:</b> w spoczynku daje ':'<b>The saved profile does not match this pad:</b> at rest it outputs ')+mis.join(', ')+(L==='pl'?'. Windows podaje wszystkie pady XInput pod tym samym identyfikatorem, więc profil mógł powstać dla innego pada. Wyczyść profil (zakładka Profil i eksport) albo skalibruj ten pad od nowa.':'. Windows reports all XInput pads under the same ID, so the profile may come from another pad. Clear it (Profile tab) or calibrate this pad again.');bar.hidden=false}else bar.hidden=true;return}
+ const nm=k=>k==='L'?(L==='pl'?'lewy':'left'):(L==='pl'?'prawy':'right');
+ bar.innerHTML=(L==='pl'?'<b>Wykryto dryf w spoczynku:</b> ':'<b>Resting drift detected:</b> ')+bad.map(b=>nm(b[0])+' '+b[1].toFixed(2)).join(', ')+(L==='pl'?'. Puść drążki i uruchom kalibrację w zakładce Kalibracja, żeby zapisać profil z martwą strefą. W padach Xbox nie da się tego zapisać w samym padzie, profil działa w programie. Przy dryfie powyżej ok. 0,2 zwykle pomaga wymiana modułu drążka.':'. Release the sticks and run the calibration tab to create a profile with a deadzone. Xbox pads cannot store this inside the pad, the profile works in the app. Drift above about 0.2 usually needs a new stick module.');
+ bar.hidden=false}
 applyLang();requestAnimationFrame(loop2);
 
 // ================= pełny podgląd kalibracji + uczenie się na historii =================
