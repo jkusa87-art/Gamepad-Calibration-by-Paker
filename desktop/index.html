@@ -46,6 +46,7 @@ header p{margin:4px 0 0;color:var(--mute);max-width:60ch}
 .hr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:14px}
 .chip i{width:10px;height:10px;border-radius:50%;background:#888}.chip.on i{background:#4cc35f}
+.langsel{border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;font-size:14px;padding:8px 10px;min-height:40px;border-radius:99px;cursor:pointer;max-width:170px}
 .lang{display:inline-flex;gap:6px}
 .lang button{border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;font-size:14px;padding:8px 14px;min-height:40px;border-radius:99px;cursor:pointer}
 .lang button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
@@ -142,6 +143,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
 .score.good b{color:var(--ok)}.score.mid b{color:var(--warn)}.score.bad b{color:var(--acc)}
 #rep ul{margin:8px 0 0;padding-left:20px}#rep li{margin:4px 0}
 </style>
+<script src="i18n.js"></script>
 </head>
 <body>
 <div class="app">
@@ -152,7 +154,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
     <p class="sub" data-t="sub">Test i kalibracja padów Xbox, PlayStation i Switch</p>
   </div></div>
   <div class="hr">
-    <span class="lang" role="group" aria-label="Język / Language"><button data-lang="pl" aria-pressed="true">PL</button><button data-lang="en" aria-pressed="false">EN</button></span>
+    <select id="lang" aria-label="Language" data-notr class="langsel"></select>
     <span class="chip" id="chip"><i></i><span id="chipTxt"></span></span>
     <button class="btn" id="installBtn" hidden data-t="install">Zainstaluj aplikację</button>
   </div>
@@ -318,12 +320,10 @@ en:{sub:'Test and calibrate Xbox, PlayStation and Switch gamepads',tag:'Check dr
  how:'<li><b>Xbox 360 / One / Series:</b> USB cable or Bluetooth (Windows, Android, Linux, macOS).</li><li><b>PS3:</b> USB cable. On Windows a driver may be needed (e.g. DsHidMini); the browser then sees it as an Xbox pad.</li><li><b>PS4 / PS5:</b> USB cable or Bluetooth (hold PS + Share/Create until it flashes).</li><li><b>Switch Pro, 8BitDo, Logitech and others:</b> usually work out of the box.</li>',
  none:'No pad – press a button',conn:'Pad connected',noPad:'No pad detected',name:'Name',type:'Type',map:'Mapping',axes:'Axes',buttons:'Buttons',std:'standard',nonstd:'non-standard',center:'Centre',noise:'Rest noise',range:'Range',circ:'Roundness',dz:'Deadzone',trgR:'Trigger range',none2:'Not calibrated – run the wizard',saved:'Profile saved',
  w0:'Ready to calibrate.',w1:'Step 1/3: release both sticks and triggers and do not touch the pad. Centre measurement takes 3 seconds.',w2:'Step 2/3: rotate both sticks to the limit around the full edge, slowly, several times. Then click Next.',w3:'Step 3/3: press both triggers (LT, RT) fully a few times and release. Then click Finish.',w4:'Done. Profile saved in the browser and used in the live test.',w5:'Too little stick movement. Rotate them in full circles and try again.',wl:'Step',nopadmsg:'Connect a pad first (press a button on it).'}};
-let L=(navigator.language||'pl').startsWith('pl')?'pl':'en';
-try{L=localStorage.getItem('gcp-lang')||L}catch(e){}
+let L='pl';
 const $=s=>document.querySelector(s),t=k=>T[L][k]??k;
 var applyLang=function(){document.documentElement.lang=L;document.querySelectorAll('[data-t]').forEach(e=>{const v=T[L][e.dataset.t];if(v==null)return;if(e.tagName==='OL')e.innerHTML=v;else e.textContent=v});
- document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===L));wizRender();renderInfo();renderRes();}
-document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{L=b.dataset.lang;try{localStorage.setItem('gcp-lang',L)}catch(e){}applyLang()});
+ wizRender();renderInfo();renderRes();}
 
 // ---- stan ----
 let idx=null,prof=null,wiz=null;
