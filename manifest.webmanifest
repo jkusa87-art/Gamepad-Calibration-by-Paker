@@ -1,1 +1,1 @@
-{"name":"Gamepad Calibration by Paker","short_name":"Gamepad Paker","start_url":"./","display":"standalone","background_color":"#f7f5f2","theme_color":"#f08a24","lang":"pl","icons":[{"src":"assets/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{"name":"Gamepad Calibration by Paker","short_name":"Gamepad Paker","start_url":"./","display":"standalone","background_color":"#f7f5f2","theme_color":"#f08a24","lang":"pl","icons":[{"src":"assets/icon.png","sizes":"512x512","type":"image/png","purpose":"any"}]}
