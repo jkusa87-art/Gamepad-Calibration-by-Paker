@@ -1,7 +1,7 @@
 {
   "name": "gamepad-calibration-by-paker",
   "productName": "Gamepad Calibration by Paker",
-  "version": "0.4.10",
+  "version": "0.4.11",
   "description": "Gamepad Calibration by Paker – skalibruje każdy pad",
   "author": "jkusa87-art",
   "license": "GPL-3.0",
@@ -18,7 +18,7 @@
   "build": {
     "appId": "io.github.jkusa87art.gamepadcalibration",
     "productName": "Gamepad Calibration by Paker",
-    "files": ["main.js", "index.html","i18n.js", "paker-ads.js", "icon.png", "assets/icon.svg"],
+    "files": ["main.js", "index.html","i18n.js", "paker-ads.js", "icon.png", "assets/icon.svg", "assets/icon.png", "assets/icon-anim.webp"],
     "win": { "target": "dir", "icon": "icon.ico", "requestedExecutionLevel": "asInvoker" }
   }
 }

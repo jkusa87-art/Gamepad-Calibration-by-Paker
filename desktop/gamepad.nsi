@@ -47,8 +47,45 @@ VIAddVersionKey "CompanyName" "Paker"
 
 !define MUI_WELCOMEPAGE_TITLE "$(T_WELCOME)"
 !define MUI_WELCOMEPAGE_TEXT "$(T_WELCOME_TEXT)"
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW WelcomeAnimShow
+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE WelcomeAnimLeave
 !insertmacro MUI_PAGE_WELCOME
 Page custom LangPageShow LangPageLeave
+
+; ───── animowany ekran powitalny (4 klatki, kolejność 1-2-3-4-3-2) ─────
+Var AnimIdx
+Var AnimImg
+Function WelcomeAnimShow
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\wa1.bmp" "welcome-1.bmp"
+  File "/oname=$PLUGINSDIR\wa2.bmp" "welcome-2.bmp"
+  File "/oname=$PLUGINSDIR\wa3.bmp" "welcome-3.bmp"
+  File "/oname=$PLUGINSDIR\wa4.bmp" "welcome-4.bmp"
+  StrCpy $AnimIdx 0
+  StrCpy $AnimImg ""
+  ${NSD_CreateTimer} WelcomeAnimTick 250
+FunctionEnd
+Function WelcomeAnimTick
+  Push $0
+  IntOp $AnimIdx $AnimIdx + 1
+  ${If} $AnimIdx >= 6
+    StrCpy $AnimIdx 0
+  ${EndIf}
+  ${If} $AnimIdx > 3
+    IntOp $0 7 - $AnimIdx
+  ${Else}
+    IntOp $0 $AnimIdx + 1
+  ${EndIf}
+  ${If} $AnimImg != ""
+    ${NSD_FreeImage} $AnimImg
+  ${EndIf}
+  ${NSD_SetStretchedImage} $mui.WelcomePage.Image "$PLUGINSDIR\wa$0.bmp" $AnimImg
+  Pop $0
+FunctionEnd
+Function WelcomeAnimLeave
+  ${NSD_KillTimer} WelcomeAnimTick
+FunctionEnd
+
 !insertmacro MUI_PAGE_LICENSE "license.txt"
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES

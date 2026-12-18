@@ -148,7 +148,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
 <body>
 <div class="app">
 <div class="topbar">
-  <div class="brandrow"><img class="logo" src="assets/icon.svg" alt="" width="56" height="56">
+  <div class="brandrow"><img class="logo" id="appLogo" src="assets/icon.png" data-anim="assets/icon-anim.webp" alt="" width="56" height="56">
   <div>
     <h1>Gamepad <small>Calibration</small> <span class="by">by Paker</span></h1>
     <p class="sub" data-t="sub">Test i kalibracja padów Xbox, PlayStation i Switch</p>
@@ -703,5 +703,9 @@ addEventListener('gamepaddisconnected',e=>logw(X('Odłączono pad.','Pad disconn
 if(prof&&prof.L)renderRep(analyse(prof));
 applyLang();
 </script>
+<script>/* animowana ikona programu: po najechaniu lub dotknięciu, jak na stronie i w Menedżerze */
+(function(){var l=document.getElementById('appLogo');if(!l)return;var s=l.src,a=l.dataset.anim;new Image().src=a;
+function on(){l.src=a}function off(){l.src=s}l.addEventListener('mouseenter',on);l.addEventListener('mouseleave',off);
+l.addEventListener('touchstart',function(){on();clearTimeout(l._t);l._t=setTimeout(off,4000)},{passive:true});})();</script>
 </body>
 </html>
