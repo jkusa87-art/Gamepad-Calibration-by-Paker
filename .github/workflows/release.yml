@@ -1,16 +1,46 @@
-name: Release
+name: Build and verify Gamepad Calibration
 on:
+  pull_request:
   push:
     tags: ['v*']
+    branches: ['test-*', 'wydaj-v*']
   workflow_dispatch:
-    inputs:
-      tag:
-        description: 'Tag wydania, do którego dołączyć pliki'
-        default: 'v0.4.11'
 permissions:
-  contents: write
+  contents: read
 jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      release: ${{ steps.ver.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: ver
+        shell: bash
+        run: |
+          set -euo pipefail
+          v=$(node -p "require('./desktop/package.json').version")
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          grep -F "!define VERSION \"$v\"" desktop/gamepad.nsi
+          [[ "$(node -p "require('./desktop/package-lock.json').version")" == "$v" ]]
+          publish=false
+          if [[ "$GITHUB_REF" == refs/tags/* || "$GITHUB_REF" == refs/heads/wydaj-v* ]]; then
+            [[ "$GITHUB_REF_NAME" == "v$v" || "$GITHUB_REF_NAME" == "wydaj-v$v" ]]
+            publish=true
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "release=$publish" >> "$GITHUB_OUTPUT"
+      - name: Calibration, sync, cache and JS tests
+        run: |
+          node tests/calibration.cjs
+          node tests/sync.cjs
+          node --check desktop/main.js
+          node --check desktop/generate-uninstall.js
+          node --check sw.js
   desktop-windows:
+    needs: verify
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,22 +49,48 @@ jobs:
       - name: Build folderu aplikacji
         working-directory: desktop
         run: |
-          npm install
+          npm ci
           npm run dist:win
       - name: Instalator (NSIS)
         shell: pwsh
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
         run: |
           if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
-          $v = node -p "require('./desktop/package.json').version"
+          node desktop/generate-uninstall.js
+          if ($LASTEXITCODE -ne 0) { throw "manifest failed" }
           Push-Location desktop
-          & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=$v /DSRCDIR=dist\win-unpacked gamepad.nsi
+          & "C:\Program Files (x86)\NSIS\makensis.exe" /DVERSION=$env:VERSION /DSRCDIR=dist\win-unpacked gamepad.nsi
           if ($LASTEXITCODE -ne 0) { throw "makensis failed" }
           Pop-Location
-          Copy-Item "desktop\GamepadCalibration-Setup-$v.exe" GamepadCalibration-Windows.exe
+          Copy-Item "desktop\GamepadCalibration-Setup-$env:VERSION.exe" GamepadCalibration-Windows.exe
       - uses: actions/upload-artifact@v4
-        with: { name: windows-installer, path: GamepadCalibration-Windows.exe }
-      - uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
-        with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
-          files: GamepadCalibration-Windows.exe
+        with: { name: windows-installer, path: GamepadCalibration-Windows.exe, if-no-files-found: error }
+  publish:
+    needs: [verify, desktop-windows]
+    if: needs.verify.outputs.release == 'true' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: windows-installer, path: dist }
+      - name: Publish verified Windows installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then echo 'Release already exists'; exit 1; fi
+          previous=$(gh release view --json tagName --jq .tagName)
+          [[ "$previous" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$previous" != "$tag" ]]
+          [[ "$(printf '%s\n' "${previous#v}" "$VERSION" | sort -V | tail -1)" == "$VERSION" ]]
+          existing=$(git ls-remote origin "refs/tags/$tag^{}" | cut -f1)
+          if [[ -z "$existing" ]]; then existing=$(git ls-remote origin "refs/tags/$tag" | cut -f1); fi
+          [[ -z "$existing" || "$existing" == "$GITHUB_SHA" ]]
+          (cd dist && sha256sum GamepadCalibration-Windows.exe > SHA256SUMS.txt)
+          gh release create "$tag" --target "$GITHUB_SHA" --draft --title "Gamepad Calibration by Paker $tag" --notes-file RELEASE.md dist/*
+          gh release edit "$tag" --draft=false --latest

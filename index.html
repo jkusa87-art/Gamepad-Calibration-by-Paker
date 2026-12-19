@@ -145,6 +145,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
 </style>
 <script src="paker-theme.js"></script>
 <script src="i18n.js"></script>
+<script src="calibration.js"></script>
 </head>
 <body>
 <div class="app">
@@ -233,7 +234,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
     <div class="card"><h3 data-t="calT">Kreator kalibracji</h3>
       <p class="lead" style="margin-top:0" data-t="l3">Kreator mierzy środek, pełny zakres i martwą strefę obu drążków oraz zakres triggerów.</p>
       <div class="row"><b id="wizStep"></b></div>
-      <div class="msg" id="wizMsg"></div>
+      <div class="msg" id="wizMsg" role="status" aria-live="polite"></div>
       <div class="row"><button class="btn pri" id="wizGo" data-t="start">Rozpocznij kalibrację</button><button class="btn" id="wizCancel" data-t="cancel" hidden>Anuluj</button></div>
       <div class="bar" style="margin-top:8px"><div id="wizBar"></div></div>
     </div>
@@ -280,6 +281,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
   <div class="cols">
     <div class="card"><h3 data-t="res">Wynik kalibracji</h3><div class="stat" id="resStat"></div>
       <div class="row"><button class="btn pri" id="dl" data-t="dl">Pobierz profil (.json)</button><button class="btn" id="cp" data-t="cp">Kopiuj kod JS</button><button class="btn" id="imp" data-t="imp">Wczytaj profil</button><button class="btn" id="clr" data-t="clr">Usuń profil</button></div>
+      <button class="btn" id="useSaved" hidden data-t="useSaved">Użyj zapisanego profilu dla tego pada</button><p class="lead" data-t="identityNote"></p>
       <input type="file" id="impF" accept=".json,application/json" hidden>
     </div>
     <div class="card"><h3 data-t="code">Kod do użycia w swoim programie</h3><textarea id="code" readonly spellcheck="false"></textarea></div>
@@ -287,7 +289,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
 
   <div class="card" style="margin-top:16px" id="steamCard"><h3>Wartości dla Steama</h3><p class="lead" style="margin-top:0;font-size:13px" id="steamLead"></p><div class="stat" id="steamVals"></div></div>
   <div class="card" style="margin-top:16px" id="learnCard"><h3><span data-t="lrnT">Czego uczy się aplikacja</span><span class="chip" id="lrnN">0</span></h3>
-    <p class="lead" style="margin-top:0" data-t="lrnLead">Po każdej kalibracji aplikacja zapamiętuje wynik (tylko w tej przeglądarce) i porównuje go z poprzednimi dla tego samego modelu pada. Dzięki temu wykrywa narastający drift, dobiera martwą strefę i ocenia jakość pomiaru.</p>
+    <p class="lead" style="margin-top:0" data-t="lrnLead">Historia porównuje pomiary modelu, nie konkretnego egzemplarza. Mediana jest wskazówką i nie zmienia automatycznie profilu.</p>
     <div class="cols"><div><div class="stat" id="lrnStat"></div><div id="lrnTips" class="msg" hidden></div></div>
     <div><canvas id="lrnCv" width="520" height="220" style="aspect-ratio:auto;height:auto"></canvas><div class="legend"><span data-t="lrnCvH">Wynik jakości kolejnych kalibracji tego modelu (0–100).</span></div></div></div>
     <div class="row"><label><input type="checkbox" id="lrnOk"> <span data-t="lrnOk">Zgadzam się, by anonimowe wyniki (model pada i liczby, bez numeru seryjnego) pomogły ulepszać aplikację</span></label></div>
@@ -327,39 +329,43 @@ var applyLang=function(){document.documentElement.lang=L;document.querySelectorA
  wizRender();renderInfo();renderRes();}
 
 // ---- stan ----
-let idx=null,prof=null,wiz=null;
+let idx=null,prof=null,wiz=null,ready=false,wizNotice='',selected=null;
+const C=window.PakerCalibration, sessionProfiles=new Map();
+const escapeHtml=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+Object.assign(T.pl,{useSaved:'Użyj zapisanego profilu dla tego pada',identityNote:'Identyfikator modelu nie rozpoznaje egzemplarza. Po ponownym podłączeniu potwierdź użycie zapisanego profilu. Historia modelu jest tylko wskazówką.',wizLost:'Kalibracja przerwana: zmieniono kontroler lub ukryto okno. Rozpocznij od nowa.',wizUnsupported:'Kalibracja programowa wymaga standardowego mapowania (4 osie, 2 analogowe triggery). Surowy test pozostaje dostępny.',wizRest:'Za mało próbek środka. Powtórz pomiar przy widocznym oknie.',wizRange:'Zmierz oba drążki we wszystkich kierunkach (min. 24/36 sektorów i 5 w każdej ćwiartce).',wizTrigger:'Wciśnij i zwolnij oba triggery; w każdym wymagany jest ruch co najmniej 0,25.',invalidProfile:'Nieprawidłowy profil lub inny identyfikator pada.'});
+Object.assign(T.en,{useSaved:'Use saved profile for this controller',identityNote:'A model ID does not identify a physical unit. Confirm the saved profile after reconnecting. Model history is advisory only.',wizLost:'Calibration cancelled: controller changed or window hidden. Start again.',wizUnsupported:'Software calibration requires standard mapping (4 axes, 2 analogue triggers). Raw testing remains available.',wizRest:'Not enough centre samples. Retry with the window visible.',wizRange:'Measure both sticks in all directions (min. 24/36 sectors and 5 in each quadrant).',wizTrigger:'Press and release both triggers; each needs at least 0.25 movement.',invalidProfile:'Invalid profile or a different controller identifier.'});
 const BN=['A','B','X','Y','LB','RB','LT','RT','Back','Start','L3','R3','↑','↓','←','→','Home','Misc','','','','','',''];
-function pads(){return [...(navigator.getGamepads?navigator.getGamepads():[])].filter(Boolean)}
+function pads(){try{return [...(navigator.getGamepads?navigator.getGamepads():[])].filter(g=>g&&g.connected!==false)}catch{return []}}
 function typeOf(g){const s=g.id.toLowerCase();
  if(/054c|dualsense|dualshock|wireless controller|playstation|ps3|ps4|ps5/.test(s))return /0ce6|dualsense/.test(s)?'PlayStation 5 (DualSense)':/09cc|05c4|dualshock/.test(s)?'PlayStation 4 (DualShock 4)':/0268|ps3/.test(s)?'PlayStation 3':'PlayStation';
  if(/045e|xbox|xinput/.test(s)){
   const m=s.match(/product:\s*([0-9a-f]{4})/);const pid=m?m[1]:'';
   if(pid){if(/^(0b12|0b13|0b20|0b21|0b22)$/.test(pid))return 'Xbox Series';if(/^(02e3|0b00|0b05)$/.test(pid))return 'Xbox Elite';if(/^(02d1|02dd|02ea|02fd|02e0|02ff|0719)$/.test(pid))return 'Xbox One';if(pid==='028e'||pid==='028f'||pid==='0291')return 'Xbox 360'}
   if(/series/.test(s))return 'Xbox Series';if(/elite/.test(s))return 'Xbox Elite';
-  if(/xinput/.test(s)||/xbox 360/.test(s)){let o='';try{o=localStorage.getItem('gcp-xmodel')||''}catch(e){}return o||'Xbox (XInput)'}
+  if(/xinput/.test(s)||/xbox 360/.test(s)){let o='';try{o=localStorage.getItem('gcp-xmodel')||''}catch(e){}return ['Xbox 360','Xbox One','Xbox Elite','Xbox Series'].includes(o)?o:'Xbox (XInput)'}
   if(/xbox one|one/.test(s))return 'Xbox One';return 'Xbox'}
  if(/057e|pro controller|switch/.test(s))return 'Nintendo Switch';return L==='pl'?'Inny pad':'Other pad'}
 function key(g){return 'gcp-prof-'+g.id}
-function loadProf(g){try{return JSON.parse(localStorage.getItem(key(g)))}catch(e){return null}}
-function saveProf(g,p){try{localStorage.setItem(key(g),JSON.stringify(p))}catch(e){}}
-function cur(){const a=pads();return a.find(g=>g.index===idx)||a[0]||null}
-
-function fillSel(){const a=pads(),s=$('#padSel');const sig=a.map(g=>g.index+g.id).join('|');if(s.dataset.sig===sig)return;s.dataset.sig=sig;
- s.innerHTML=a.length?a.map(g=>`<option value="${g.index}">${g.index+1}. ${g.id.replace(/</g,'')}</option>`).join(''):`<option>${t('none')}</option>`;
- if(a.length){if(!a.some(g=>g.index===idx))idx=a[0].index;s.value=idx;prof=loadProf(cur());renderRes();renderInfo()}
- $('#chip').classList.toggle('on',!!a.length);$('#chipTxt').textContent=a.length?t('conn')+': '+typeOf(a.find(g=>g.index===idx)||a[0]):t('noPad')}
-$('#padSel').onchange=e=>{idx=+e.target.value;prof=loadProf(cur());renderRes();renderInfo();$('#chipTxt').textContent=t('conn')+': '+typeOf(cur())};
-addEventListener('gamepadconnected',()=>{$('#padSel').dataset.sig='';fillSel()});addEventListener('gamepaddisconnected',()=>{$('#padSel').dataset.sig='';fillSel()});
+function loadProf(g){try{const p=C.validate(JSON.parse(localStorage.getItem(key(g))));return p&&p.pad===g.id?p:null}catch{return null}}
+function saveProf(g,p){sessionProfiles.set(C.identity(g),p);if(pads().filter(x=>x.id===g.id).length===1)try{localStorage.setItem(key(g),JSON.stringify(p))}catch(e){}}
+function cur(){return pads().find(g=>g.index===idx)||null}
+function abortWiz(reason){if(!wiz)return;wiz=null;wizNotice=reason;wizRender()}
+function selectPad(g){const next=C.identity(g);if(next!==selected){abortWiz('wizLost');selected=next;prof=g?sessionProfiles.get(next)||null:null;if(ready){TR.cvL.length=TR.cvR.length=0;prevB=[];driftT={L:0,R:0};$('#rep').textContent=prof?'':t('repNone');if(prof)renderRep(analyse(prof));renderLearn();tick(true);liveStats();if(!g){$('#axes').replaceChildren();for(const id of ['cvL','cvR'])draw($('#'+id),0,0,null,null,null,0);for(const id of ['stL','stR','vLT','vRT'])$('#'+id).textContent='–';for(const id of ['bLT','bRT'])$('#'+id).style.width='0';document.querySelectorAll('.pad [data-b],#btns span').forEach(e=>e.classList.remove('on'));$('#driftBar').hidden=true}}}renderRes();renderInfo()}
+function fillSel(){const a=pads(),s=$('#padSel');const sig=JSON.stringify(a.map(C.identity));if(s.dataset.sig===sig)return;s.dataset.sig=sig;
+ s.replaceChildren(...(a.length?a.map(g=>new Option((g.index+1)+'. '+g.id,String(g.index))):[new Option(t('none'),'')]));
+ if(!a.some(g=>g.index===idx))idx=a.length?a[0].index:null;if(a.length)s.value=String(idx);const g=cur();selectPad(g);
+ $('#chip').classList.toggle('on',!!g);$('#chipTxt').textContent=g?t('conn')+': '+typeOf(g):t('noPad')}
+$('#padSel').onchange=e=>{idx=Number(e.target.value);const g=cur();selectPad(g);$('#chipTxt').textContent=g?t('conn')+': '+typeOf(g):t('noPad')};
+addEventListener('gamepadconnected',()=>{$('#padSel').dataset.sig='';fillSel()});
+addEventListener('gamepaddisconnected',e=>{sessionProfiles.delete(C.identity(e.gamepad));if(wiz&&wiz.identity===C.identity(e.gamepad))abortWiz('wizLost');if(idx===e.gamepad.index){selected=undefined;prof=null;idx=null}$('#padSel').dataset.sig='';fillSel()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)abortWiz('wizLost');else{$('#padSel').dataset.sig='';fillSel()}});
 $('#xModel').onchange=e=>{try{localStorage.setItem('gcp-xmodel',e.target.value)}catch(x){}$('#padSel').dataset.sig='';fillSel();renderInfo()};
 $('#rumble').onclick=()=>{const g=cur();if(!g)return alert(t('nopadmsg'));const v=g.vibrationActuator;if(v?.playEffect)v.playEffect('dual-rumble',{duration:700,strongMagnitude:1,weakMagnitude:1});else if(g.hapticActuators?.[0])g.hapticActuators[0].pulse(1,700)};
 function renderInfo(){const g=cur(),e=$('#padInfo');try{const gen=g&&/xinput/i.test(g.id)&&!/product:/i.test(g.id)&&/045e|xbox|xinput/i.test(g.id.toLowerCase());$('#xmWrap').style.display=$('#xmNote').style.display=gen?'':'none';if(gen)$('#xModel').value=localStorage.getItem('gcp-xmodel')||''}catch(x){}if(!g){e.innerHTML=`<span>${t('noPad')}</span><b></b>`;return}
  e.innerHTML=`<span>${t('type')}</span><b>${typeOf(g)}</b><span>${t('map')}</span><b>${g.mapping==='standard'?t('std'):t('nonstd')}</b><span>${t('axes')}</span><b>${g.axes.length}</b><span>${t('buttons')}</span><b>${g.buttons.length}</b>`}
 
 // ---- kalibracja matematyka ----
-function sc(v,c,mn,mx){const d=v>=c?(mx-c):(c-mn);return d>0.05?(v-c)/d:v-c}
-function applyStick(p,x,y){if(!p)return[x,y];let a=sc(x,p.cx,p.minx,p.maxx),b=sc(y,p.cy,p.miny,p.maxy);a=Math.max(-1,Math.min(1,a));b=Math.max(-1,Math.min(1,b));
- const r=Math.hypot(a,b);if(r<p.dz)return[0,0];const k=Math.min(1,(r-p.dz)/(1-p.dz))/r;return[a*k,b*k]}
-function applyTrg(p,v){if(!p)return v;return Math.max(0,Math.min(1,(v-p.min)/Math.max(0.05,p.max-p.min)))}
+const {applyStick,applyTrg}=C;
 const f2=n=>(+n).toFixed(2);
 
 // ---- rysowanie ----
@@ -379,62 +385,57 @@ const S=()=>({rest:[],bucket:{L:Array(36).fill(0),R:Array(36).fill(0)},mm:{L:{mi
 function sticks(g){return{L:[g.axes[0]||0,g.axes[1]||0],R:[g.axes[2]||0,g.axes[3]||0]}}
 function trgs(g){const b=g.buttons;return[b[6]?b[6].value:0,b[7]?b[7].value:0]}
 function wizRender(){const m=$('#wizMsg');if(!m)return;const ph=wiz?wiz.ph:0;
- $('#wizStep').textContent=wiz?`${t('wl')} ${ph}/3`:'';m.textContent=wiz?t('w'+ph):(prof&&prof.at?t('w4'):t('w0'));
+ $('#wizStep').textContent=wiz?`${t('wl')} ${ph}/3`:'';m.textContent=wiz?t('w'+ph):(wizNotice?t(wizNotice):(prof&&prof.at?t('w4'):t('w0')));
  const go=$('#wizGo');go.textContent=!wiz?t('start'):ph===1?'…':ph===2?t('next'):t('finish');go.disabled=!!wiz&&ph===1;$('#wizCancel').hidden=!wiz;if(!wiz)$('#wizBar').style.width='0'}
-$('#wizCancel').onclick=()=>{wiz=null;wizRender()};
+$('#wizCancel').onclick=()=>{wiz=null;wizNotice='';wizRender()};
 $('#wizGo').onclick=()=>{const g=cur();if(!g){alert(t('nopadmsg'));return}
- if(!wiz){wiz={ph:1,d:S(),t0:performance.now(),idx:g.index};wizRender();return}
- if(wiz.ph===2){const n=[...wiz.d.bucket.L,...wiz.d.bucket.R].filter(v=>v>0.5).length;
-   const okL=wiz.d.bucket.L.filter(v=>v>0.5).length>=18,okR=wiz.d.bucket.R.filter(v=>v>0.5).length>=18;
-   if(!okL&&!okR){$('#wizMsg').textContent=t('w5');return}wiz.ph=3;wizRender();return}
- if(wiz.ph===3)finishWiz()};
-function finishWiz(){const d=wiz.d,g=cur();const rest=d.rest;const p={v:1,pad:g.id,at:new Date().toISOString(),L:{},R:{},trg:{}};
- for(const s of['L','R']){const xs=rest.map(r=>r[s][0]),ys=rest.map(r=>r[s][1]);const cx=xs.reduce((a,b)=>a+b,0)/xs.length,cy=ys.reduce((a,b)=>a+b,0)/ys.length;
-  const noise=Math.max(...rest.map(r=>Math.hypot(r[s][0]-cx,r[s][1]-cy)));const mm=d.mm[s];const have=d.bucket[s].filter(v=>v>0.5).length>=18;
-  const bk=d.bucket[s];
-  p[s]={cx,cy,minx:have?Math.min(mm.minx,cx-0.5):-1,maxx:have?Math.max(mm.maxx,cx+0.5):1,miny:have?Math.min(mm.miny,cy-0.5):-1,maxy:have?Math.max(mm.maxy,cy+0.5):1,noise,dz:Math.min(0.3,Math.max(0.03,Math.ceil((noise*1.5+0.01)*100)/100)),rim:bk.map(v=>+v.toFixed(3)),round:have?bk.reduce((a,b)=>a+b,0)/bk.length:null}}
- p.trg={min:[Math.min(.2,d.tmin[0]),Math.min(.2,d.tmin[1])],max:[Math.max(.5,d.tmax[0]),Math.max(.5,d.tmax[1])]};
- // trigger: jedna wartosc min/max jako srednia z obu
- p.trgAvg={min:(p.trg.min[0]+p.trg.min[1])/2,max:Math.min(p.trg.max[0],p.trg.max[1])};
- prof=p;saveProf(g,p);wiz=null;wizRender();renderRes()}
-function renderRes(){const e=$('#resStat'),c=$('#code');if(!e)return;try{renderSteam()}catch(x){}
+ if(!C.supported(g)){alert(t('wizUnsupported'));return}
+ if(!wiz){wizNotice='';wiz={ph:1,d:S(),t0:performance.now(),identity:C.identity(g)};wizRender();return}
+ if(!C.same(g,wiz)){abortWiz('wizLost');return}
+ if(wiz.ph===2){if(!C.rangeReady(wiz.d)){$('#wizMsg').textContent=t('wizRange');return}wiz.ph=3;wizRender();return}
+ if(wiz.ph===3){if(!C.triggersReady(wiz.d)){$('#wizMsg').textContent=t('wizTrigger');return}finishWiz()}};
+function finishWiz(){const g=cur();if(!C.same(g,wiz)){abortWiz('wizLost');return false}const p=C.profile(wiz.d,g.id,new Date().toISOString());if(!p){abortWiz('wizRest');return false}
+ prof=p;saveProf(g,p);wiz=null;wizNotice='';wizRender();renderRes();return true}
+function renderRes(){const e=$('#resStat'),c=$('#code');if(!e)return;const g=cur();$('#useSaved').hidden=!g||!!prof||!loadProf(g);try{renderSteam()}catch(x){}
  if(!prof||!prof.L){e.innerHTML=`<span>${t('none2')}</span><b></b>`;c.value='';return}
  const r=(s,n)=>{const p=prof[s];const drift=p.noise;return `<span>${n} – ${t('center')}</span><b>${f2(p.cx)} / ${f2(p.cy)}</b><span>${n} – ${t('noise')}</span><b class="${drift>.15?'bad':drift>.05?'bad':'good'}">${f2(p.noise)}</b><span>${n} – ${t('range')} X</span><b>${f2(p.minx)} … ${f2(p.maxx)}</b><span>${n} – ${t('range')} Y</span><b>${f2(p.miny)} … ${f2(p.maxy)}</b><span>${n} – ${t('circ')}</span><b>${p.round!=null?Math.round(p.round*100)+'%':'–'}</b><span>${n} – ${t('dz')}</span><b>${f2(p.dz)}</b>`};
  e.innerHTML=r('L',L==='pl'?'Lewy':'Left')+r('R',L==='pl'?'Prawy':'Right')+`<span>${t('trgR')}</span><b>${f2(prof.trgAvg.min)} … ${f2(prof.trgAvg.max)}</b>`;
- c.value=`// Gamepad Calibration by Paker – profil: ${prof.pad}\nconst P=${JSON.stringify({L:strip(prof.L),R:strip(prof.R),trg:prof.trgAvg})};\nfunction scale(v,c,mn,mx){const d=v>=c?mx-c:c-mn;return d>0.05?(v-c)/d:v-c}\nfunction stick(p,x,y){let a=scale(x,p.cx,p.minx,p.maxx),b=scale(y,p.cy,p.miny,p.maxy);a=Math.max(-1,Math.min(1,a));b=Math.max(-1,Math.min(1,b));const r=Math.hypot(a,b);if(r<p.dz)return[0,0];const k=Math.min(1,(r-p.dz)/(1-p.dz))/r;return[a*k,b*k]}\nfunction trigger(p,v){return Math.max(0,Math.min(1,(v-p.min)/Math.max(0.05,p.max-p.min)))}\n// uzycie: const [x,y]=stick(P.L,gp.axes[0],gp.axes[1]); const lt=trigger(P.trg,gp.buttons[6].value);`}
+ c.value=`// Gamepad Calibration by Paker – profil: ${prof.pad.replace(/[\r\n\u2028\u2029]/g,' ')}\nconst P=${JSON.stringify({L:strip(prof.L),R:strip(prof.R),trg:prof.trgAvg,triggers:prof.trg||null})};\nfunction scale(v,c,mn,mx){const d=v>=c?mx-c:c-mn;return d>0.05?(v-c)/d:v-c}\nfunction stick(p,x,y){let a=scale(x,p.cx,p.minx,p.maxx),b=scale(y,p.cy,p.miny,p.maxy);a=Math.max(-1,Math.min(1,a));b=Math.max(-1,Math.min(1,b));const r=Math.hypot(a,b);if(r===0||r<=p.dz)return[0,0];const k=Math.min(1,(r-p.dz)/(1-p.dz))/r;return[a*k,b*k]}\nfunction trigger(p,v){return Math.max(0,Math.min(1,(v-p.min)/Math.max(0.05,p.max-p.min)))}\n// uzycie: const [x,y]=stick(P.L,gp.axes[0],gp.axes[1]); const lt=trigger(P.trg,gp.buttons[6].value);`}
 const strip=p=>({cx:+p.cx.toFixed(4),cy:+p.cy.toFixed(4),minx:+p.minx.toFixed(4),maxx:+p.maxx.toFixed(4),miny:+p.miny.toFixed(4),maxy:+p.maxy.toFixed(4),dz:p.dz});
-$('#dl').onclick=()=>{if(!prof)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(prof,null,2)],{type:'application/json'}));a.download='gamepad-profil.json';a.click()};
+$('#dl').onclick=()=>{if(!prof)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(prof,null,2)],{type:'application/json'}));a.download='gamepad-profil.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 $('#cp').onclick=()=>{const c=$('#code');c.select();try{navigator.clipboard.writeText(c.value)}catch(e){document.execCommand('copy')}};
 $('#imp').onclick=()=>$('#impF').click();
-$('#impF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const p=JSON.parse(await f.text());if(p.L&&p.R&&p.trgAvg){prof=p;const g=cur();if(g)saveProf(g,p);renderRes()}}catch(x){}e.target.value=''};
-$('#clr').onclick=()=>{const g=cur();if(g)try{localStorage.removeItem(key(g))}catch(e){}prof=null;renderRes();wizRender()};
+$('#useSaved').onclick=()=>{const g=cur(),p=g&&loadProf(g);if(p&&C.supported(g)&&confirm(t('identityNote'))){prof=p;sessionProfiles.set(C.identity(g),p);renderRes();wizRender();if(ready)renderRep(analyse(p))}};
+$('#impF').onchange=async e=>{const f=e.target.files[0],g=cur(),id=C.identity(g);if(!f)return;try{if(f.size>65536||!C.supported(g))throw 0;const p=C.validate(JSON.parse(await f.text()));if(!p||p.pad!==g.id||C.identity(cur())!==id)throw 0;if(!confirm(t('identityNote')))return;prof=p;saveProf(g,p);renderRes();wizRender();if(ready)renderRep(analyse(p))}catch{alert(t('invalidProfile'))}finally{e.target.value=''}};
+$('#clr').onclick=()=>{const g=cur();if(g){sessionProfiles.delete(C.identity(g));try{localStorage.removeItem(key(g))}catch(e){}}prof=null;renderRes();wizRender();if(ready)$('#rep').textContent=t('repNone')};
 
 // ---- pętla ----
 const btnsEl=$('#btns');btnsEl.innerHTML=Array.from({length:17},(_,i)=>`<span>${BN[i]}</span>`).join('');
 function stats(el,x,y,cx,cy){const r=Math.hypot(x,y),d=Math.hypot(cx,cy);el.innerHTML=`<span>X / Y (raw)</span><b>${f2(x)} / ${f2(y)}</b><span>${L==='pl'?'Odchyłka':'Offset'}</span><b class="${r>.15?'bad':r>.05?'bad':'good'}">${f2(r)}</b><span>${L==='pl'?'Po kalibracji':'Calibrated'}</span><b>${f2(cx)} / ${f2(cy)}</b>`}
-function loop(now){fillSel();const g=cur();
+function loop(now){requestAnimationFrame(loop);if(document.hidden)return;fillSel();const g=cur();if(wiz&&!C.same(g,wiz))abortWiz('wizLost');if(!g)return;
  if(g){const s=sticks(g),tr=trgs(g);
   const out={};for(const k of['L','R']){out[k]=prof&&prof[k]?applyStick(prof[k],...s[k]):[s[k][0],s[k][1]]}
   let rimL=null,rimR=null;if(wiz&&wiz.ph===2){rimL=wiz.d.bucket.L;rimR=wiz.d.bucket.R}else if(prof){rimL=prof.L?.rim;rimR=prof.R?.rim}
   draw($('#cvL'),...s.L,...out.L,rimL,prof?.L?.dz);draw($('#cvR'),...s.R,...out.R,rimR,prof?.R?.dz);
   stats($('#stL'),...s.L,...out.L);stats($('#stR'),...s.R,...out.R);
-  const tp=prof?.trgAvg;const lt=applyTrg(tp,tr[0]),rt=applyTrg(tp,tr[1]);$('#bLT').style.width=lt*100+'%';$('#bRT').style.width=rt*100+'%';$('#vLT').textContent=f2(tr[0])+' → '+f2(lt);$('#vRT').textContent=f2(tr[1])+' → '+f2(rt);
+  const tp=i=>prof?.trg?{min:prof.trg.min[i],max:prof.trg.max[i]}:prof?.trgAvg;const lt=applyTrg(tp(0),tr[0]),rt=applyTrg(tp(1),tr[1]);$('#bLT').style.width=lt*100+'%';$('#bRT').style.width=rt*100+'%';$('#vLT').textContent=f2(tr[0])+' → '+f2(lt);$('#vRT').textContent=f2(tr[1])+' → '+f2(rt);
   [...btnsEl.children].forEach((e,i)=>e.classList.toggle('on',!!g.buttons[i]?.pressed));
-  const ax=$('#axes');if(ax.children.length!==g.axes.length)ax.innerHTML=g.axes.map((_,i)=>`<div class="lbl"><span>${L==='pl'?'Oś':'Axis'} ${i}</span><span></span></div><div class="bar axis"><div></div></div>`).join('');
+  const ax=$('#axes');if(ax.children.length!==g.axes.length*2)ax.innerHTML=g.axes.map((_,i)=>`<div class="lbl"><span>${L==='pl'?'Oś':'Axis'} ${i}</span><span></span></div><div class="bar axis"><div></div></div>`).join('');
   g.axes.forEach((v,i)=>{ax.children[i*2].lastChild.textContent=f2(v);ax.children[i*2+1].firstChild.style.left=(v+1)/2*100+'%'});
-  if(wiz&&wiz.idx===g.index){const d=wiz.d;
-   if(wiz.ph===1){const el=now-wiz.t0;$('#wizBar').style.width=Math.min(100,el/3000*100)+'%';d.rest.push({L:[...s.L],R:[...s.R]});if(el>=3000){wiz.ph=2;wizRender()}}
+  if(wiz&&C.same(g,wiz)){const d=wiz.d;
+   if(wiz.ph===1){const el=now-wiz.t0;$('#wizBar').style.width=Math.min(100,el/3000*100)+'%';d.rest.push({L:[...s.L],R:[...s.R]});if(el>=3000){if(!C.centre(d.rest,'L')||!C.centre(d.rest,'R'))abortWiz('wizRest');else{wiz.ph=2;wizRender()}}}
    else if(wiz.ph===2){$('#wizBar').style.width='0';const c0=d.rest;for(const k of['L','R']){const cx=c0.reduce((a,r)=>a+r[k][0],0)/c0.length,cy=c0.reduce((a,r)=>a+r[k][1],0)/c0.length;const x=s[k][0],y=s[k][1],m=d.mm[k];
      m.minx=Math.min(m.minx,x);m.maxx=Math.max(m.maxx,x);m.miny=Math.min(m.miny,y);m.maxy=Math.max(m.maxy,y);
-     const rr=Math.hypot(x-cx,y-cy);if(rr>0.4){const b=Math.floor(((Math.atan2(y-cy,x-cx)+Math.PI*2)%(Math.PI*2))/(Math.PI*2)*36)%36;d.bucket[k][b]=Math.max(d.bucket[k][b],Math.min(1,rr))}}}
+     const rr=Math.hypot(x-cx,y-cy);if(rr>0.4){const b=Math.floor(((Math.atan2(y-cy,x-cx)+Math.PI*2)%(Math.PI*2))/(Math.PI*2)*36)%36;d.bucket[k][b]=Math.max(d.bucket[k][b],Math.min(1.5,rr))}}}
    else if(wiz.ph===3){for(let i=0;i<2;i++){d.tmin[i]=Math.min(d.tmin[i],tr[i]);d.tmax[i]=Math.max(d.tmax[i],tr[i])}}}}
- requestAnimationFrame(loop)}
+ }
 let dip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('#installBtn').hidden=false});
 $('#installBtn').onclick=async()=>{if(dip){dip.prompt();dip=null;$('#installBtn').hidden=true}};
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 // ---- zapis w padzie (WebHID, DS4 / DualSense) – protokół wg projektu dualshock-tools (MIT) ----
-const HW={d:null,m:null,busy:false,step:null,ci:0};
+Object.assign(T.pl,{hwUncertain:'Połączenie lub operacja przerwana. Stan zapisu jest niepewny: połącz ponownie i sprawdź pad przed dalszą kalibracją.'});Object.assign(T.en,{hwUncertain:'Connection or operation interrupted. Write status is uncertain: reconnect and test the controller before further calibration.'});
+const HW={d:null,m:null,busy:false,step:null,ci:0,dirty:false};
 const SONY=0x054c,HWID={0x05c4:'DS4',0x09cc:'DS4',0x0ce6:'DS5'};
 const hwMsg=k=>{$('#hwMsg').textContent=Array.isArray(k)?k[0]:(T[L][k]||k)};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -449,18 +450,19 @@ async function hwOp(name){const o=OPS[HW.m];await hwSend(o.send,o[name]);await s
  const ids=HW.m==='DS4'?[0x91,0x92]:[0x83];for(let i=0;i<ids.length;i++){const b=await hwRecv(ids[i]);if(b.length<4||u32(b)!==o.ok[name][i])throw new Error('op '+name+' bad reply '+b.slice(0,4).map(x=>x.toString(16)).join(' '))}}
 async function hwFlash(){if(HW.m==='DS4'){await hwSend(0xa0,[10,2,0x3e,0x71,0x7f,0x89]);await sleep(200);await hwSend(0xa0,[10,1,0])}
  else{await hwSend(0x80,[3,2,101,50,64,12]);await hwRecv(0x81);await sleep(200);await hwSend(0x80,[3,1]);await hwRecv(0x81)}}
-function hwUi(){const on=!!HW.d&&!HW.busy&&!HW.step;$('#hwC').disabled=!on||!$('#hwOk').checked;$('#hwR').disabled=!on||!$('#hwOk').checked;$('#hwSave').disabled=!on||!$('#hwOk').checked;$('#hwNext').hidden=!HW.step;$('#hwConn').disabled=HW.busy||!!HW.step}
+function hwUi(){const on=!!HW.d?.opened&&!HW.busy&&!HW.step;$('#hwC').disabled=!on||!$('#hwOk').checked;$('#hwR').disabled=!on||!$('#hwOk').checked;$('#hwSave').disabled=!on||!HW.dirty||!$('#hwOk').checked;$('#hwNext').hidden=!HW.step;$('#hwNext').disabled=HW.busy||!HW.d?.opened||!$('#hwOk').checked;$('#hwConn').disabled=HW.busy||!!HW.step;$('#hwReset').disabled=!on||HW.m!=='DS4'}
 $('#hwOk').onchange=hwUi;
-$('#hwConn').onclick=async()=>{if(!navigator.hid){hwMsg('hwNoHid');return}
- try{const ds=await navigator.hid.requestDevice({filters:[0x05c4,0x09cc,0x0ce6].map(p=>({vendorId:SONY,productId:p}))});if(!ds.length)return;const d=ds[0];
-  if(!HWID[d.productId]){hwMsg('hwNoSupport');return}if(!d.opened)await d.open();HW.d=d;HW.m=HWID[d.productId];
-  $('#hwName').textContent=(HW.m==='DS4'?'DualShock 4':'DualSense')+' ('+d.productName+')';$('#hwDot').parentNode.classList.add('on');hwMsg('hwConnected');hwInfo()}catch(e){hwMsg('hwFail')}hwUi()};
+$('#hwConn').onclick=async()=>{if(!navigator.hid){hwMsg('hwNoHid');return}if(HW.busy||HW.step)return;HW.busy=true;hwUi();
+ try{const ds=await navigator.hid.requestDevice({filters:[0x05c4,0x09cc,0x0ce6].map(p=>({vendorId:SONY,productId:p}))});if(ds.length!==1)return;const d=ds[0];
+  if(d.vendorId!==SONY||!HWID[d.productId]){hwMsg('hwNoSupport');return}if(HW.d&&HW.d!==d&&HW.d.opened)await HW.d.close();if(!d.opened)await d.open();HW.d=d;HW.m=HWID[d.productId];HW.dirty=false;
+  $('#hwName').textContent=(HW.m==='DS4'?'DualShock 4':'DualSense')+' ('+d.productName+')';$('#hwDot').parentNode.classList.add('on');hwMsg('hwConnected');await hwInfo()}catch(e){hwMsg('hwFail')}finally{HW.busy=false;hwUi()}};
+navigator.hid?.addEventListener('disconnect',e=>{if(e.device!==HW.d)return;HW.d=null;HW.m=null;HW.step=null;HW.dirty=false;$('#hwName').textContent='–';$('#hwDot').parentNode.classList.remove('on');$('#hwInfo').textContent='–';hwMsg('hwUncertain');hwUi()});
 
 // ---- informacje o padzie (tylko odczyt; offsety i modele płytek wg dualshock-tools, MIT) ----
 const ascii=a=>String.fromCharCode(...a.filter(x=>x>31&&x<127)).trim();
 function boardOf(h){const a=h>>8;return a===0x31?'JDM-001':a===0x43?'JDM-011':a===0x54?'JDM-030':(a>=0x64&&a<=0x74)?'JDM-040':((a>=0x81&&a<=0x83)||a===0x93)?'JDM-020':(a===0xa4||a===0x90||a===0xa0)?'JDM-050':a===0xb0?'JDM-055 (Scuf?)':a===0xb4?'JDM-055':X('nieznany','unknown')}
 const h4=n=>n.toString(16).toUpperCase().padStart(4,'0');
-async function hwInfo(){const e=$('#hwInfo'),R=(k,v)=>`<span>${k}</span><b>${String(v).replace(/</g,'')}</b>`;
+async function hwInfo(){const e=$('#hwInfo'),R=(k,v)=>`<span>${k}</span><b>${escapeHtml(v)}</b>`;
  if(!HW.d){e.innerHTML=R('–','–');return}
  let h=R(X('Pad','Pad'),HW.d.productName||'–')+R('VID:PID','054C:'+HW.d.productId.toString(16).toUpperCase().padStart(4,'0'));
  if(HW.m==='DS4'){try{const b=await hwRecv(0xa3);if(b[0]!==0xa3||b.length<45)throw 0;
@@ -472,17 +474,17 @@ async function hwInfo(){const e=$('#hwInfo'),R=(k,v)=>`<span>${k}</span><b>${Str
   }catch(x){h+=R(X('Wersje','Versions'),X('nie udało się odczytać','could not read'))+R(X('Rodzaj','Type'),X('prawdopodobny klon','probable clone'))}}
  else h+=R(X('Rodzaj','Type'),'DualSense');
  e.innerHTML=h;$('#hwReset').disabled=HW.m!=='DS4'}
-$('#hwReset').onclick=async()=>{if(!HW.d||HW.m!=='DS4')return;try{await hwSend(0xa0,[4,1,0])}catch(e){}HW.d=null;$('#hwName').textContent='–';$('#hwDot').parentNode.classList.remove('on');hwMsg('hwIdle');hwUi();$('#hwInfo').innerHTML='<span>–</span><b>'+X('Pad uruchomił się ponownie. Połącz go znowu.','The pad restarted. Connect it again.')+'</b>';$('#hwReset').disabled=true};
-async function hwGuard(fn){if(!$('#hwOk').checked){hwMsg('hwNeedAgree');return}HW.busy=true;hwUi();$('#hwBar').style.width='30%';
- try{await fn()}catch(e){HW.step=null;hwMsg('hwFail');console.error(e)}HW.busy=false;$('#hwBar').style.width='0';hwUi()}
+$('#hwReset').onclick=async()=>{if(!HW.d?.opened||HW.busy||HW.step||HW.m!=='DS4')return;HW.busy=true;hwUi();try{await hwSend(0xa0,[4,1,0])}catch(e){HW.busy=false;hwMsg('hwUncertain');hwUi();return}HW.d=null;HW.dirty=false;HW.busy=false;$('#hwName').textContent='–';$('#hwDot').parentNode.classList.remove('on');hwMsg('hwIdle');hwUi();$('#hwInfo').innerHTML='<span>–</span><b>'+X('Pad uruchomił się ponownie. Połącz go znowu.','The pad restarted. Connect it again.')+'</b>';$('#hwReset').disabled=true};
+async function hwGuard(fn){if(HW.busy||!HW.d?.opened)return;if(!$('#hwOk').checked){hwMsg('hwNeedAgree');return}HW.busy=true;hwUi();$('#hwBar').style.width='30%';
+ try{await fn()}catch(e){HW.step=null;HW.dirty=false;hwMsg('hwUncertain')}HW.busy=false;$('#hwBar').style.width='0';hwUi()}
 $('#hwC').onclick=()=>{HW.step='c0';hwMsg('hwCStart');hwUi()};
 $('#hwR').onclick=()=>{HW.step='r0';hwMsg('hwRStart');hwUi()};
 $('#hwNext').onclick=()=>hwGuard(async()=>{const st=HW.step;
  if(st==='c0'){await hwOp('cB');HW.ci=0;HW.step='c1';$('#hwMsg').textContent=T[L].hwCPos[0]}
- else if(st&&st[0]==='c'){const n=+st[1];await sleep(150);await hwOp('cS');if(n<4){HW.step='c'+(n+1);$('#hwMsg').textContent=T[L].hwCPos[n]}else{await sleep(200);await hwOp('cE');HW.step=null;hwMsg('hwCDone')}}
+ else if(st&&st[0]==='c'){const n=+st[1];await sleep(150);await hwOp('cS');if(n<4){HW.step='c'+(n+1);$('#hwMsg').textContent=T[L].hwCPos[n]}else{await sleep(200);await hwOp('cE');HW.step=null;HW.dirty=true;hwMsg('hwCDone')}}
  else if(st==='r0'){await hwOp('rB');HW.step='r1';hwMsg('hwRRun')}
- else if(st==='r1'){await hwOp('rE');HW.step=null;hwMsg('hwRDone')}});
-$('#hwSave').onclick=()=>hwGuard(async()=>{hwMsg('hwSaving');await hwFlash();hwMsg('hwSaved')});
+ else if(st==='r1'){await hwOp('rE');HW.step=null;HW.dirty=true;hwMsg('hwRDone')}});
+$('#hwSave').onclick=()=>{if(!HW.dirty||HW.step)return;hwGuard(async()=>{hwMsg('hwSaving');await hwFlash();HW.dirty=false;hwMsg('hwSaved')})};
 applyLang();fillSel();requestAnimationFrame(loop);
 
 // ================= panel: zakładki, platformy, rysunek pada, wskaźniki =================
@@ -552,7 +554,7 @@ function tick(force){const g=cur(),now=performance.now();
  const ph=wiz?wiz.ph:(prof?4:0);document.querySelectorAll('#steplist li').forEach((li,i)=>{li.classList.toggle('done',ph>i+1||(ph===4&&!wiz));li.classList.toggle('act',ph===i+1&&!!wiz);li.firstChild.textContent=li.classList.contains('done')?'✓':i+1})}
 // rysunek pada
 const ids=[...document.querySelectorAll('.pad [data-b]')];
-function loop2(){const g=cur();tickN++;
+function loop2(){requestAnimationFrame(loop2);if(document.hidden)return;const g=cur();if(!g)return;tickN++;
  if(g){const s=sticks(g);
   for(const [k,cv] of [['L','cvL'],['R','cvR']]){const tr=TR[cv],p=s[k];if(Math.hypot(p[0],p[1])>.06){const l=tr[tr.length-1];if(!l||Math.hypot(l[0]-p[0],l[1]-p[1])>.01){tr.push([p[0],p[1]]);if(tr.length>700)tr.shift()}}}
   const tl=g.buttons[6]?.value||0,tr2=g.buttons[7]?.value||0;$('#fLT').setAttribute('width',96*tl);$('#fRT').setAttribute('width',96*tr2);
@@ -561,7 +563,7 @@ function loop2(){const g=cur();tickN++;
   g.buttons.forEach((b,i)=>{if(b.pressed&&!prevB[i]){const nm=i===0&&plat==='ps'?'✕':i===1&&plat==='ps'?'○':i===2&&plat==='ps'?'□':i===3&&plat==='ps'?'△':(BN[i]||'B'+i);pushHist(nm)}prevB[i]=b.pressed});
  }
  if(tickN%10===0){tick();try{driftCheck(g)}catch(e){}}
- requestAnimationFrame(loop2)}
+ }
 
 // ---- wykrywanie dryfu w spoczynku ----
 var driftT={L:0,R:0};const nm0=k=>k==='L'?(L==='pl'?'lewy':'left'):(L==='pl'?'prawy':'right');
@@ -590,10 +592,10 @@ applyLang();requestAnimationFrame(loop2);
 
 // ================= pełny podgląd kalibracji + uczenie się na historii =================
 Object.assign(T.pl,{lvT:'Pomiary na żywo',covHelp:'Pierścień pokazuje, które kierunki drążka już zmierzono (zielone = pokryte).',logT:'Dziennik kalibracji',repT:'Raport z ostatniej kalibracji',repNone:'Raport pojawi się po zakończeniu kreatora.',
- lrnT:'Czego uczy się aplikacja',lrnLead:'Po każdej kalibracji aplikacja zapamiętuje wynik (tylko w tej przeglądarce) i porównuje go z poprzednimi dla tego samego modelu pada. Dzięki temu wykrywa narastający drift, dobiera martwą strefę i ocenia jakość pomiaru.',
+ lrnT:'Czego uczy się aplikacja',lrnLead:'Historia porównuje pomiary modelu, nie konkretnego egzemplarza. Mediana jest wskazówką i nie zmienia automatycznie profilu.',
  lrnCvH:'Wynik jakości kolejnych kalibracji tego modelu (0–100).',lrnOk:'Zgadzam się, by anonimowe wyniki (model pada i liczby, bez numeru seryjnego) pomogły ulepszać aplikację',lrnSend:'Wyślij anonimowy raport (GitHub)',lrnClr:'Wyczyść historię',lrnPriv:'Nic nie jest wysyłane automatycznie. Przycisk otwiera gotowe zgłoszenie na GitHubie, które sam sprawdzasz i wysyłasz.'});
 Object.assign(T.en,{lvT:'Live measurements',covHelp:'The ring shows which stick directions are already measured (green = covered).',logT:'Calibration log',repT:'Last calibration report',repNone:'The report appears when the wizard finishes.',
- lrnT:'What the app learns',lrnLead:'After each calibration the app stores the result (in this browser only) and compares it with earlier ones for the same pad model. This lets it spot growing drift, choose the deadzone and rate measurement quality.',
+ lrnT:'What the app learns',lrnLead:'History compares measurements of the model, not the physical unit. Its median is advisory and does not change the profile automatically.',
  lrnCvH:'Quality score of successive calibrations of this model (0–100).',lrnOk:'I agree that anonymous results (pad model and numbers, no serial number) may help improve the app',lrnSend:'Send anonymous report (GitHub)',lrnClr:'Clear history',lrnPriv:'Nothing is sent automatically. The button opens a ready-made GitHub issue that you review and submit yourself.'});
 const X=(pl,en)=>L==='pl'?pl:en;
 const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
@@ -609,8 +611,8 @@ function covDraw(cv,bk){const c=cv.getContext('2d'),W=cv.width,o=W/2,R=W/2-12;c.
  for(let i=0;i<36;i++){const a0=i/36*Math.PI*2,a1=(i+1)/36*Math.PI*2,v=bk?bk[i]:0;c.beginPath();c.moveTo(o,o);c.arc(o,o,R*(.35+.65*Math.min(1,v)),a0,a1);c.closePath();
   c.fillStyle=v>.5?'rgba(76,195,95,.75)':v>0?'rgba(240,138,36,.55)':'rgba(128,128,128,.12)';c.fill();c.strokeStyle='rgba(128,128,128,.35)';c.lineWidth=1;c.stroke()}
  c.strokeStyle='rgba(128,128,128,.6)';c.lineWidth=1.5;c.beginPath();c.arc(o,o,R,0,7);c.stroke()}
-function circErr(bk){const r=bk.filter(v=>v>.5);if(r.length<12)return null;const m=r.reduce((a,b)=>a+b,0)/r.length;return r.reduce((a,b)=>a+Math.abs(b-m),0)/r.length/m*100}
-function circRow(bk){const e=bk?circErr(bk):null;return e==null?rowS(X('Okrągłość (błąd)','Roundness (error)'),'–'):rowS(X('Okrągłość (błąd)','Roundness (error)'),e.toFixed(1)+'% '+(e<5?X('dobra','good'):e<10?X('średnia','fair'):X('zużyty drążek','worn stick')),e<5?'good':e<10?'':'bad')}
+const circErr=C.circErr;
+function circRow(bk){const e=bk?circErr(bk):null;return e==null?rowS(X('Okrągłość (błąd)','Roundness (error)'),'–'):rowS(X('Okrągłość (błąd)','Roundness (error)'),e.toFixed(1)+'% '+(e<5?X('dobra','good'):e<10?X('średnia','fair'):X('duża odchyłka','high deviation')),e<5?'good':e<10?'':'bad')}
 function quads(bk){let n=0;for(let q=0;q<4;q++){let c=0;for(let i=q*9;i<q*9+9;i++)if(bk[i]>.5)c++;if(c>=7)n++}return n}
 const rowS=(k,v,cls)=>`<span>${k}</span><b${cls?` class="${cls}"`:''}>${v}</b>`;
 function liveStats(){const g=cur();const ph=wiz?wiz.ph:0;
@@ -642,7 +644,7 @@ function analyse(p){const per={},tips=[];let sum=0,n=0;
   if(q.noise>.15)tips.push(X(`${name} drążek: bardzo duży drift (${f2(q.noise)}) – zwykle czyszczenie lub wymiana modułu drążka.`,`${name} stick: very high drift (${f2(q.noise)}) – usually needs cleaning or a new stick module.`));
   else if(q.noise>.05)tips.push(X(`${name} drążek: drift ${f2(q.noise)} – martwa strefa ${f2(q.dz)} to zrekompensuje, ale rozważ czyszczenie.`,`${name} stick: drift ${f2(q.noise)} – deadzone ${f2(q.dz)} compensates it, consider cleaning.`));
   if(cov<.75)tips.push(X(`${name} drążek: pokryto tylko ${Math.round(cov*100)}% okręgu – powtórz, obracając wolniej po całym obwodzie.`,`${name} stick: only ${Math.round(cov*100)}% of the circle covered – repeat, rotating slowly all around.`));
-  if(q.round!=null&&q.round<.85)tips.push(X(`${name} drążek: zakres to ${Math.round(q.round*100)}% pełnego okręgu – drążek nie dochodzi do krawędzi (zużycie lub ogranicznik).`,`${name} stick: range is ${Math.round(q.round*100)}% of a full circle – stick does not reach the edge (wear or gate).`));
+  if(q.round!=null&&q.round<.85)tips.push(X(`${name} drążek: zakres to ${Math.round(q.round*100)}% pełnego okręgu – zweryfikuj pełny ruch i charakterystykę modelu.`,`${name} stick: range is ${Math.round(q.round*100)}% of a full circle – verify full movement and model characteristics.`));
   if(Math.hypot(q.cx,q.cy)>.1)tips.push(X(`${name} drążek: środek przesunięty o ${f2(Math.hypot(q.cx,q.cy))} – profil to koryguje.`,`${name} stick: centre off by ${f2(Math.hypot(q.cx,q.cy))} – the profile corrects it.`))}
  const tm=p.trgAvg;let trS=100;if(tm.min>.05){trS-=30;tips.push(X(`Triggery nie wracają do zera (min ${f2(tm.min)}).`,`Triggers do not return to zero (min ${f2(tm.min)}).`))}
  if(tm.max<.9){trS-=30;tips.push(X(`Triggery nie dochodzą do końca (max ${f2(tm.max)}).`,`Triggers do not reach the end (max ${f2(tm.max)}).`))}
@@ -650,40 +652,36 @@ function analyse(p){const per={},tips=[];let sum=0,n=0;
 
 // historia i uczenie
 const HK='gcp-hist';
-const histAll=()=>{try{return JSON.parse(localStorage.getItem(HK))||[]}catch(e){return[]}};
+const histAll=()=>{try{const a=JSON.parse(localStorage.getItem(HK));return Array.isArray(a)?a.slice(-200):[]}catch(e){return[]}};
 const histSave=a=>{try{localStorage.setItem(HK,JSON.stringify(a.slice(-200)))}catch(e){}};
 const median=a=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
 function modelKey(g){const m=g.id.match(/Vendor:\s*(\w+)\s*Product:\s*(\w+)/i);return typeOf(g)+(m?' '+m[1]+':'+m[2]:'')}
-function learnFor(model){const h=histAll().filter(r=>r.m===model);return h}
+function learnFor(model){const h=histAll().filter(r=>r&&r.m===model&&[r.nL,r.nR,r.dz,r.s].every(Number.isFinite));return h}
 function learnedDz(model){const h=learnFor(model);if(h.length<3)return null;return +Math.min(.3,Math.max(.03,median(h.map(r=>r.dz)))).toFixed(2)}
 
-const _fw=finishWiz;finishWiz=function(){const g=cur();const hadWiz=wiz;_fw();justDone=true;if(!prof||!g||!hadWiz)return;
+const _fw=finishWiz;finishWiz=function(){const g=cur();if(!_fw()||!g||!prof)return false;justDone=true;
  const model=modelKey(g),prev=learnFor(model);
- // uczenie: wygładź martwą strefę względem historii (chroni przed jednym złym pomiarem)
- const ld=learnedDz(model);if(ld!=null){const mn=Math.max(prof.L.noise,prof.R.noise);const med=median(prev.map(r=>Math.max(r.nL,r.nR)));
-  if(mn<=Math.max(.05,med*2.5)){for(const k of['L','R']){const nd=+((prof[k].dz+ld)/2).toFixed(2);if(nd!==prof[k].dz){logw(X(`Nauczona martwa strefa dla tego modelu: ${f2(ld)} → ${k==='L'?'lewy':'prawy'} ${f2(prof[k].dz)} → ${f2(nd)}.`,`Learned deadzone for this model: ${f2(ld)} → ${k==='L'?'left':'right'} ${f2(prof[k].dz)} → ${f2(nd)}.`));prof[k].dz=nd}}saveProf(g,prof);renderRes()}
-  else logw(X('Szum znacznie większy niż zwykle dla tego modelu – możliwy narastający drift, martwa strefa z pomiaru.','Noise much higher than usual for this model – possible growing drift, deadzone kept from this measurement.'))}
  const a=analyse(prof);
  const rec={t:Date.now(),m:model,nL:+prof.L.noise.toFixed(4),nR:+prof.R.noise.toFixed(4),oL:+Math.hypot(prof.L.cx,prof.L.cy).toFixed(4),oR:+Math.hypot(prof.R.cx,prof.R.cy).toFixed(4),rL:prof.L.round!=null?+prof.L.round.toFixed(3):null,rR:prof.R.round!=null?+prof.R.round.toFixed(3):null,dz:+((prof.L.dz+prof.R.dz)/2).toFixed(3),tmin:+prof.trgAvg.min.toFixed(3),tmax:+prof.trgAvg.max.toFixed(3),s:a.score};
  const all=histAll();all.push(rec);histSave(all);
  logw(X(`Gotowe. Ocena jakości: ${a.score}/100. Zapisano w historii (${prev.length+1}. pomiar tego modelu).`,`Done. Quality score: ${a.score}/100. Saved to history (measurement #${prev.length+1} of this model).`));
  renderRep(a);renderLearn()};
 function renderRep(a){const cls=a.score>=80?'good':a.score>=55?'mid':'bad';
- $('#rep').innerHTML=`<div class="score ${cls}"><b>${a.score}</b><span>/ 100<br>${a.score>=80?X('dobry stan pada','pad in good shape'):a.score>=55?X('pad wymaga uwagi','pad needs attention'):X('pad w złym stanie','pad in poor shape')}</span></div>
+ $('#rep').innerHTML=`<div class="score ${cls}"><b>${a.score}</b><span>/ 100<br>${a.score>=80?X('dobry wynik pomiaru','good measurement score'):a.score>=55?X('pomiar wymaga uwagi','measurement needs attention'):X('niski wynik pomiaru','low measurement score')}</span></div>
  <div class="stat">${rowS(X('Lewy drążek','Left stick'),a.per.L.sc+'/100')}${rowS(X('Prawy drążek','Right stick'),a.per.R.sc+'/100')}${rowS(X('Triggery','Triggers'),a.trS+'/100')}</div>
  <ul>${a.tips.length?a.tips.map(x=>`<li>${x}</li>`).join(''):`<li>${X('Brak uwag – drążki i triggery wyglądają dobrze.','No remarks – sticks and triggers look good.')}</li>`}</ul>`}
 
 function renderLearn(){const g=cur(),all=histAll();$('#lrnN').textContent=all.length;
- if(!g){$('#lrnStat').innerHTML=rowS(X('Pad','Pad'),'–');$('#lrnTips').hidden=true;drawLrn([]);return}
+ if(!g){$('#lrnSend').disabled=true;$('#lrnStat').innerHTML=rowS(X('Pad','Pad'),'–');$('#lrnTips').hidden=true;drawLrn([]);return}
  const model=modelKey(g),h=learnFor(model);
  const st=$('#lrnStat'),tips=$('#lrnTips');
- let html=rowS(X('Model','Model'),model)+rowS(X('Kalibracji tego modelu','Calibrations of this model'),h.length);
- if(h.length){const mn=h.map(r=>Math.max(r.nL,r.nR));html+=rowS(X('Typowy szum','Typical noise'),f2(median(mn)))+rowS(X('Średnia ocena','Average score'),Math.round(h.reduce((a,r)=>a+r.s,0)/h.length)+'/100')+rowS(X('Nauczona martwa strefa','Learned deadzone'),learnedDz(model)!=null?f2(learnedDz(model)):X('potrzeba min. 3 pomiarów','needs 3+ measurements'))}
+ let html=rowS(X('Model','Model'),escapeHtml(model))+rowS(X('Kalibracji tego modelu','Calibrations of this model'),h.length);
+ if(h.length){const mn=h.map(r=>Math.max(r.nL,r.nR));html+=rowS(X('Mediana szumu modelu','Model median noise'),f2(median(mn)))+rowS(X('Średnia ocena','Average score'),Math.round(h.reduce((a,r)=>a+r.s,0)/h.length)+'/100')+rowS(X('Mediana martwej strefy modelu','Model median deadzone'),learnedDz(model)!=null?f2(learnedDz(model)):X('potrzeba min. 3 pomiarów','needs 3+ measurements'))}
  st.innerHTML=html;const msgs=[];
  if(h.length>=3){const a=h.slice(0,Math.ceil(h.length/2)).map(r=>Math.max(r.nL,r.nR)),b=h.slice(Math.floor(h.length/2)).map(r=>Math.max(r.nL,r.nR));const ma=a.reduce((x,y)=>x+y,0)/a.length,mb=b.reduce((x,y)=>x+y,0)/b.length;
-  if(mb>ma*1.5&&mb>.04)msgs.push(X(`Drift rośnie: wcześniej ${f2(ma)}, ostatnio ${f2(mb)}. Pad się zużywa – zaplanuj czyszczenie lub wymianę modułu drążka.`,`Drift is growing: earlier ${f2(ma)}, recently ${f2(mb)}. The pad is wearing out – plan cleaning or a stick module replacement.`));
+  if(mb>ma*1.5&&mb>.04)msgs.push(X(`Drift rośnie: wcześniej ${f2(ma)}, ostatnio ${f2(mb)}. To mogą być różne egzemplarze; zweryfikuj pomiar.`,`Drift is growing: earlier ${f2(ma)}, recently ${f2(mb)}. These may be different units; verify the measurement.`));
   else if(mb<ma*.7&&ma>.04)msgs.push(X('Drift się zmniejszył po poprzednich kalibracjach.','Drift has decreased since earlier calibrations.'))}
- if(h.length&&h.length<3)msgs.push(X(`Zrób jeszcze ${3-h.length} kalibr. tego modelu, a aplikacja zacznie dobierać martwą strefę z historii.`,`Do ${3-h.length} more calibration(s) of this model and the app will start choosing the deadzone from history.`));
+ if(h.length&&h.length<3)msgs.push(X(`Zrób jeszcze ${3-h.length} kalibr. tego modelu, aby pokazać medianę modelu.`,`Do ${3-h.length} more calibration(s) of this model to display the model median.`));
  tips.hidden=!msgs.length;tips.innerHTML=msgs.join('<br>');drawLrn(h.map(r=>r.s));$('#lrnSend').disabled=!$('#lrnOk').checked||!h.length}
 function drawLrn(v){const cv=$('#lrnCv'),c=cv.getContext('2d'),W=cv.width,H=cv.height;c.clearRect(0,0,W,H);c.strokeStyle='rgba(128,128,128,.3)';c.lineWidth=1;c.font='12px system-ui';c.fillStyle='rgba(128,128,128,.8)';
  for(const y of[0,50,100]){const Y=H-20-(H-40)*y/100;c.beginPath();c.moveTo(34,Y);c.lineTo(W-10,Y);c.stroke();c.fillText(y,6,Y+4)}
@@ -691,16 +689,18 @@ function drawLrn(v){const cv=$('#lrnCv'),c=cv.getContext('2d'),W=cv.width,H=cv.h
  c.fillStyle='#f08a24';v.forEach((s,i)=>{const X0=v.length>1?40+i*step:W/2,Y=H-20-(H-40)*s/100;c.beginPath();c.arc(X0,Y,5,0,7);c.fill()})}
 $('#lrnOk').onchange=renderLearn;
 $('#lrnClr').onclick=()=>{const g=cur();if(!confirm(X('Usunąć całą historię kalibracji?','Delete the whole calibration history?')))return;try{localStorage.removeItem(HK)}catch(e){}renderLearn()};
-$('#lrnSend').onclick=()=>{const g=cur();if(!g)return;const model=modelKey(g),h=learnFor(model).slice(-5);if(!h.length)return;
+$('#lrnSend').onclick=()=>{const g=cur();if(!g||!$('#lrnOk').checked)return;const model=modelKey(g),h=learnFor(model).slice(-5);if(!h.length)return;
  const body=`Anonimowy raport kalibracji / Anonymous calibration report\n\nModel: ${model}\nPrzeglądarka / Browser: ${navigator.userAgent.replace(/\(.*?\)/,'').slice(0,80)}\nKalibracji / Calibrations: ${learnFor(model).length}\n\n\`\`\`json\n${JSON.stringify(h.map(r=>({noiseL:r.nL,noiseR:r.nR,offL:r.oL,offR:r.oR,roundL:r.rL,roundR:r.rR,dz:r.dz,trgMin:r.tmin,trgMax:r.tmax,score:r.s})),null,1)}\n\`\`\`\n\n(Brak numeru seryjnego ani danych osobowych. / No serial number or personal data.)`;
  window.open('https://github.com/jkusa87-art/Gamepad-Calibration-by-Paker/issues/new?title='+encodeURIComponent('Raport kalibracji: '+model)+'&body='+encodeURIComponent(body),'_blank','noopener')};
 
 // pętla odświeżająca
-let lvN=0;(function lv(){lvN++;trackWiz();if(lvN%6===0)liveStats();requestAnimationFrame(lv)})();
+let lvN=0;(function lv(){requestAnimationFrame(lv);if(document.hidden||!cur())return;lvN++;trackWiz();if(lvN%6===0)liveStats()})();
 const _al2=applyLang;applyLang=function(){_al2();liveStats();renderLearn();if(lastWiz&&prof&&prof.L)renderRep(analyse(prof))};
 logw(X('Aplikacja gotowa. Połącz pad i rozpocznij kalibrację.','App ready. Connect a pad and start calibration.'));
 addEventListener('gamepadconnected',e=>{logw(X('Podłączono pad: ','Pad connected: ')+typeOf(e.gamepad));renderLearn()});
 addEventListener('gamepaddisconnected',e=>logw(X('Odłączono pad.','Pad disconnected.')));
+ready=true;
+Object.assign(T.pl,{circ:'Średni promień',lrnLead:'Historia porównuje pomiary modelu, nie konkretnego egzemplarza. Mediana jest wskazówką i nie zmienia automatycznie profilu.'});Object.assign(T.en,{circ:'Mean radius',lrnLead:'History compares measurements of the model, not the physical unit. Its median is advisory and does not change the profile automatically.'});
 if(prof&&prof.L)renderRep(analyse(prof));
 applyLang();
 </script>
