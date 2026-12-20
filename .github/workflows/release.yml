@@ -117,8 +117,7 @@ jobs:
           (
             cd verified-release
             [[ "$(wc -l < SHA256SUMS.txt)" -eq 1 ]]
-            grep -Eq '^[0-9a-f]{64}  GamepadCalibration-Windows\.exe
- SHA256SUMS.txt
+            grep -Eq '^[0-9a-f]{64}  GamepadCalibration-Windows\\.exe$' SHA256SUMS.txt
             sha256sum -c SHA256SUMS.txt
           )
 
