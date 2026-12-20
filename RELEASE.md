@@ -1,8 +1,8 @@
-## Gamepad Calibration by Paker 0.4.13
+## Gamepad Calibration by Paker 0.4.14
 
-- Wydanie techniczne: publikacja jest dozwolona wyłącznie z gałęzi `wydaj-v0.4.13` wskazującej dokładny, aktualny commit `main`.
-- Istniejący tag lub wydanie powoduje bezpieczne przerwanie procesu; stabilne tagi nie są nadpisywane.
-- Draft jest ponownie pobierany, a dokładny zestaw artefaktów i `SHA256SUMS.txt` są weryfikowane przed upublicznieniem.
-- Dodano test regresji zabezpieczeń procesu wydawniczego.
+- Wydanie techniczne: draft jest identyfikowany przez API GitHub, bez zależności od nieutworzonego jeszcze tagu.
+- Oba zasoby draftu są ponownie pobierane przez ich identyfikatory, a dokładna lista plików i `SHA256SUMS.txt` są sprawdzane przed publikacją.
+- Publikacja przez API jest zatwierdzana dopiero po weryfikacji sum; docelowy tag musi wskazywać dokładny commit `main`.
+- Proces usuwa wyłącznie prywatny, nieudany draft 0.4.13 pozostawiony przez poprzedni run.
 
 Kod funkcjonalny, identyfikator instalatora oraz 14 języków interfejsu nie zostały zmienione.

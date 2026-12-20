@@ -96,10 +96,25 @@ jobs:
           [[ -z "$existing" ]]
           (cd dist && sha256sum GamepadCalibration-Windows.exe > SHA256SUMS.txt)
 
+          # Usuń wyłącznie prywatny draft pozostawiony przez nieudany run 0.4.13.
+          mapfile -t stale_ids < <(
+            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              --jq '.[] | select(.draft and .tag_name == "v0.4.13" and .target_commitish == "3790da3477508e36bdde50756ca5fc54898befe7") | .id'
+          )
+          [[ "${#stale_ids[@]}" -le 1 ]]
+          if [[ "${#stale_ids[@]}" -eq 1 ]]; then
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/${stale_ids[0]}"
+          fi
+
           created=false
+          release_id=
           cleanup_release() {
-            if [[ "$created" == true ]]; then
-              gh release delete "$tag" --yes --cleanup-tag || true
+            if [[ "$created" == true && -n "$release_id" ]]; then
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$release_id" || true
+              cleanup_sha=$(git ls-remote origin "refs/tags/$tag" | cut -f1)
+              if [[ "$cleanup_sha" == "$GITHUB_SHA" ]]; then
+                gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" || true
+              fi
             fi
           }
           trap cleanup_release ERR
@@ -109,18 +124,45 @@ jobs:
             dist/GamepadCalibration-Windows.exe dist/SHA256SUMS.txt
           created=true
 
+          mapfile -t release_ids < <(
+            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              --jq ".[] | select(.draft and .tag_name == \"$tag\") | .id"
+          )
+          [[ "${#release_ids[@]}" -eq 1 ]]
+          release_id="${release_ids[0]}"
+
           mkdir verified-release
-          gh release download "$tag" --dir verified-release
+          gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets?per_page=100" \
+            --jq '.[].name' | sort > actual-assets.txt
           printf '%s\n' GamepadCalibration-Windows.exe SHA256SUMS.txt | sort > expected-assets.txt
-          gh release view "$tag" --json assets --jq '.assets[].name' | sort > actual-assets.txt
           diff -u expected-assets.txt actual-assets.txt
+
+          while IFS=$'\t' read -r asset_id asset_name; do
+            case "$asset_name" in
+              GamepadCalibration-Windows.exe|SHA256SUMS.txt) ;;
+              *) echo "Unexpected asset: $asset_name"; exit 1 ;;
+            esac
+            gh api -H 'Accept: application/octet-stream' \
+              "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "verified-release/$asset_name"
+          done < <(
+            gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets?per_page=100" \
+              --jq '.[] | [.id, .name] | @tsv'
+          )
+
           (
             cd verified-release
             [[ "$(wc -l < SHA256SUMS.txt)" -eq 1 ]]
-            grep -Eq '^[0-9a-f]{64}  GamepadCalibration-Windows\\.exe$' SHA256SUMS.txt
+            grep -Eq '^[0-9a-f]{64}  GamepadCalibration-Windows\.exe$' SHA256SUMS.txt
             sha256sum -c SHA256SUMS.txt
           )
 
-          gh release edit "$tag" --draft=false --latest
+          published=$(gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$release_id" \
+            -F draft=false -f make_latest=true)
+          [[ "$(jq -r .draft <<<"$published")" == false ]]
+          [[ "$(jq -r .tag_name <<<"$published")" == "$tag" ]]
+          [[ "$(jq -r .target_commitish <<<"$published")" == "$GITHUB_SHA" ]]
+          tag_sha=$(git ls-remote origin "refs/tags/$tag" | cut -f1)
+          [[ "$tag_sha" == "$GITHUB_SHA" ]]
+
           created=false
           trap - ERR
