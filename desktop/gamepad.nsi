@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "Gamepad Calibration by Paker"
 !define EXE "Gamepad Calibration by Paker.exe"
 !ifndef VERSION
-  !define VERSION "0.4.15"
+  !define VERSION "0.4.16"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "dist\win-unpacked"
@@ -32,6 +32,7 @@ VIAddVersionKey "CompanyName" "Paker"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
 !include "nsDialogs.nsh"
+!include "skroty.nsh"
 
 !define MUI_ICON "icon.ico"
 !define MUI_UNICON "icon.ico"
@@ -281,6 +282,7 @@ Section "Uninstall"
   Sleep 300
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\${EXE}"
   DeleteRegKey HKLM "Software\Paker\Gamepad"
+  !insertmacro PakerUsunSkroty "$INSTDIR\${EXE}" all
   Delete "$SMPROGRAMS\Gamepad Calibration by Paker.lnk"
   !include "uninstall-files.nsh"
   Delete "$INSTDIR\Odinstaluj.exe"

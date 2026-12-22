@@ -1,6 +1,5 @@
-## Gamepad Calibration by Paker 0.4.15
+## Gamepad Calibration by Paker 0.4.16
 
-- Przycisk „Prześlij uwagi” otwiera formularz na pakersoft.com z nazwą i wersją programu; zgłoszenia idą na PakerSoft@gmail.com.
-- Raport kalibracji zamiast zgłoszenia na GitHubie jest kopiowany do schowka, do wklejenia w formularzu.
+Dezinstalator usuwa skróty programu z pulpitu i menu Start, a obce zostawia. Linki i dolny pasek prowadzą na pakersoft.com.
 
-**EN:** “Send feedback” opens the form on pakersoft.com; the calibration report is copied to the clipboard instead of being posted on GitHub.
+The uninstaller removes the program’s shortcuts from the desktop and Start menu and leaves others alone. Links and the bottom bar point to pakersoft.com.
