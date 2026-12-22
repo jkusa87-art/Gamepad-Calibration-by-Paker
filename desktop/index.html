@@ -292,7 +292,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
     <div class="cols"><div><div class="stat" id="lrnStat"></div><div id="lrnTips" class="msg" hidden></div></div>
     <div><canvas id="lrnCv" width="520" height="220" style="aspect-ratio:auto;height:auto"></canvas><div class="legend"><span data-t="lrnCvH">Wynik jakości kolejnych kalibracji tego modelu (0–100).</span></div></div></div>
     <div class="row"><label><input type="checkbox" id="lrnOk"> <span data-t="lrnOk">Zgadzam się, by anonimowe wyniki (model pada i liczby, bez numeru seryjnego) pomogły ulepszać aplikację</span></label></div>
-    <div class="row"><button class="btn pri" id="lrnSend" disabled data-t="lrnSend">Wyślij anonimowy raport (GitHub)</button><button class="btn" id="lrnClr" data-t="lrnClr">Wyczyść historię</button></div>
+    <div class="row"><button class="btn pri" id="lrnSend" disabled data-t="lrnSend">Prześlij uwagi z raportem</button><button class="btn" id="lrnClr" data-t="lrnClr">Wyczyść historię</button></div>
     <div class="legend"><span data-t="lrnPriv">Nic nie jest wysyłane automatycznie. Przycisk otwiera gotowe zgłoszenie na GitHubie, które sam sprawdzasz i wysyłasz.</span></div>
   </div>
 </div>
@@ -310,7 +310,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
   </div>
 </div>
 </main>
-<footer><div class="wrap" style="padding:0"><span data-t="foot">Darmowy program z rodziny Paker, licencja GPL-3.0. Profil jest zapisywany tylko w tej przeglądarce.</span> · <a href="https://github.com/jkusa87-art/Gamepad-Calibration-by-Paker">GitHub</a></div></footer>
+<footer><div class="wrap" style="padding:0"><span data-t="foot">Darmowy program z rodziny Paker, licencja GPL-3.0. Profil jest zapisywany tylko w tej przeglądarce.</span> · <a href="https://github.com/jkusa87-art/Gamepad-Calibration-by-Paker">GitHub</a> · <button class="btn" id="fbBtn" data-t="fb">Prześlij uwagi</button></div></footer>
 </div>
 
 <script>
@@ -592,10 +592,10 @@ applyLang();requestAnimationFrame(loop2);
 // ================= pełny podgląd kalibracji + uczenie się na historii =================
 Object.assign(T.pl,{lvT:'Pomiary na żywo',covHelp:'Pierścień pokazuje, które kierunki drążka już zmierzono (zielone = pokryte).',logT:'Dziennik kalibracji',repT:'Raport z ostatniej kalibracji',repNone:'Raport pojawi się po zakończeniu kreatora.',
  lrnT:'Czego uczy się aplikacja',lrnLead:'Historia porównuje pomiary modelu, nie konkretnego egzemplarza. Mediana jest wskazówką i nie zmienia automatycznie profilu.',
- lrnCvH:'Wynik jakości kolejnych kalibracji tego modelu (0–100).',lrnOk:'Zgadzam się, by anonimowe wyniki (model pada i liczby, bez numeru seryjnego) pomogły ulepszać aplikację',lrnSend:'Wyślij anonimowy raport (GitHub)',lrnClr:'Wyczyść historię',lrnPriv:'Nic nie jest wysyłane automatycznie. Przycisk otwiera gotowe zgłoszenie na GitHubie, które sam sprawdzasz i wysyłasz.'});
+ lrnCvH:'Wynik jakości kolejnych kalibracji tego modelu (0–100).',lrnOk:'Zgadzam się, by anonimowe wyniki (model pada i liczby, bez numeru seryjnego) pomogły ulepszać aplikację',lrnSend:'Prześlij uwagi z raportem',fb:'Prześlij uwagi',lrnClr:'Wyczyść historię',lrnPriv:'Nic nie jest wysyłane automatycznie. Przycisk otwiera gotowe zgłoszenie na GitHubie, które sam sprawdzasz i wysyłasz.'});
 Object.assign(T.en,{lvT:'Live measurements',covHelp:'The ring shows which stick directions are already measured (green = covered).',logT:'Calibration log',repT:'Last calibration report',repNone:'The report appears when the wizard finishes.',
  lrnT:'What the app learns',lrnLead:'History compares measurements of the model, not the physical unit. Its median is advisory and does not change the profile automatically.',
- lrnCvH:'Quality score of successive calibrations of this model (0–100).',lrnOk:'I agree that anonymous results (pad model and numbers, no serial number) may help improve the app',lrnSend:'Send anonymous report (GitHub)',lrnClr:'Clear history',lrnPriv:'Nothing is sent automatically. The button opens a ready-made GitHub issue that you review and submit yourself.'});
+ lrnCvH:'Quality score of successive calibrations of this model (0–100).',lrnOk:'I agree that anonymous results (pad model and numbers, no serial number) may help improve the app',lrnSend:'Send feedback with report',fb:'Send feedback',lrnClr:'Clear history',lrnPriv:'Nothing is sent automatically. The button opens a ready-made GitHub issue that you review and submit yourself.'});
 const X=(pl,en)=>L==='pl'?pl:en;
 const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
 const sd=a=>{if(a.length<2)return 0;const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length)};
@@ -689,8 +689,14 @@ function drawLrn(v){const cv=$('#lrnCv'),c=cv.getContext('2d'),W=cv.width,H=cv.h
 $('#lrnOk').onchange=renderLearn;
 $('#lrnClr').onclick=()=>{const g=cur();if(!confirm(X('Usunąć całą historię kalibracji?','Delete the whole calibration history?')))return;try{localStorage.removeItem(HK)}catch(e){}renderLearn()};
 $('#lrnSend').onclick=()=>{const g=cur();if(!g||!$('#lrnOk').checked)return;const model=modelKey(g),h=learnFor(model).slice(-5);if(!h.length)return;
- const body=`Anonimowy raport kalibracji / Anonymous calibration report\n\nModel: ${model}\nPrzeglądarka / Browser: ${navigator.userAgent.replace(/\(.*?\)/,'').slice(0,80)}\nKalibracji / Calibrations: ${learnFor(model).length}\n\n\`\`\`json\n${JSON.stringify(h.map(r=>({noiseL:r.nL,noiseR:r.nR,offL:r.oL,offR:r.oR,roundL:r.rL,roundR:r.rR,dz:r.dz,trgMin:r.tmin,trgMax:r.tmax,score:r.s})),null,1)}\n\`\`\`\n\n(Brak numeru seryjnego ani danych osobowych. / No serial number or personal data.)`;
- window.open('https://github.com/jkusa87-art/Gamepad-Calibration-by-Paker/issues/new?title='+encodeURIComponent('Raport kalibracji: '+model)+'&body='+encodeURIComponent(body),'_blank','noopener')};
+ const body=`Anonimowy raport kalibracji / Anonymous calibration report\n\nModel: ${model}\nPrzeglądarka / Browser: ${navigator.userAgent.replace(/\(.*?\)/,'').slice(0,80)}\nKalibracji / Calibrations: ${learnFor(model).length}\n\n${JSON.stringify(h.map(r=>({noiseL:r.nL,noiseR:r.nR,offL:r.oL,offR:r.oR,roundL:r.rL,roundR:r.rR,dz:r.dz,trgMin:r.tmin,trgMax:r.tmax,score:r.s})),null,1)}\n\n(Brak numeru seryjnego ani danych osobowych. / No serial number or personal data.)`;
+ // raport trafia do schowka, a formularz na pakersoft.com dostaje tylko nazwę i wersję programu
+ const ok=copyText(body);openFeedback();
+ $('#lrnTips').hidden=false;$('#lrnTips').textContent=ok?X('Raport skopiowany. Wklej go w polu opisu w formularzu.','Report copied. Paste it into the description field of the form.'):X('Nie udało się skopiować raportu.','Could not copy the report.')};
+function copyText(t){const a=document.createElement('textarea');a.value=t;a.setAttribute('data-notr','');document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok}
+const APP_VERSION='0.4.15';
+function openFeedback(){const p=/Electron/.test(navigator.userAgent)?'Windows':'Web';window.open('https://pakersoft.com/feedback/index.html#app=gamepad-calibration&version='+APP_VERSION+'&platform='+p+'&lang='+(L==='pl'?'pl':'en'),'_blank','noopener')}
+$('#fbBtn').onclick=openFeedback;
 
 // pętla odświeżająca
 let lvN=0;(function lv(){requestAnimationFrame(lv);if(document.hidden||!cur())return;lvN++;trackWiz();if(lvN%6===0)liveStats()})();

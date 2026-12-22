@@ -1,8 +1,6 @@
-## Gamepad Calibration by Paker 0.4.14
+## Gamepad Calibration by Paker 0.4.15
 
-- Wydanie techniczne: draft jest identyfikowany przez API GitHub, bez zależności od nieutworzonego jeszcze tagu.
-- Oba zasoby draftu są ponownie pobierane przez ich identyfikatory, a dokładna lista plików i `SHA256SUMS.txt` są sprawdzane przed publikacją.
-- Publikacja przez API jest zatwierdzana dopiero po weryfikacji sum; docelowy tag musi wskazywać dokładny commit `main`.
-- Proces usuwa wyłącznie prywatny, nieudany draft 0.4.13 pozostawiony przez poprzedni run.
+- Przycisk „Prześlij uwagi” otwiera formularz na pakersoft.com z nazwą i wersją programu; zgłoszenia idą na PakerSoft@gmail.com.
+- Raport kalibracji zamiast zgłoszenia na GitHubie jest kopiowany do schowka, do wklejenia w formularzu.
 
-Kod funkcjonalny, identyfikator instalatora oraz 14 języków interfejsu nie zostały zmienione.
+**EN:** “Send feedback” opens the form on pakersoft.com; the calibration report is copied to the clipboard instead of being posted on GitHub.
