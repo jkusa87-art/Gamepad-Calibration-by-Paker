@@ -1,5 +1,7 @@
 # Gamepad Calibration by Paker
 
+[English](README.en.md)
+
 Darmowe narzędzie w przeglądarce do testu i kalibracji padów Xbox 360/One/Series, PS3, PS4, PS5, Switch Pro i innych (Gamepad API). Działa jako strona i jako instalowana aplikacja (PWA).
 
 - test na żywo: drążki, triggery, przyciski, surowe osie, wibracje,
