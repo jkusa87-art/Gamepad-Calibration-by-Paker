@@ -698,7 +698,7 @@ $('#lrnSend').onclick=()=>{const g=cur();if(!g||!$('#lrnOk').checked)return;cons
  const ok=copyText(body);openFeedback();
  $('#lrnTips').hidden=false;$('#lrnTips').textContent=ok?X('Raport skopiowany. Wklej go w polu opisu w formularzu.','Report copied. Paste it into the description field of the form.'):X('Nie udało się skopiować raportu.','Could not copy the report.')};
 function copyText(t){const a=document.createElement('textarea');a.value=t;a.setAttribute('data-notr','');document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok}
-const APP_VERSION='0.4.19';
+const APP_VERSION='0.4.20';
 function openFeedback(){const p=/Electron/.test(navigator.userAgent)?'Windows':'Web';window.open('https://pakersoft.com/feedback/index.html#app=gamepad-calibration&version='+APP_VERSION+'&platform='+p+'&lang='+(L==='pl'?'pl':'en'),'_blank','noopener')}
 $('#fbBtn').onclick=openFeedback;
 

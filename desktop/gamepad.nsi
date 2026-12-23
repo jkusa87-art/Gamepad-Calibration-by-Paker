@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "Gamepad Calibration by Paker"
 !define EXE "Gamepad Calibration by Paker.exe"
 !ifndef VERSION
-  !define VERSION "0.4.19"
+  !define VERSION "0.4.20"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "dist\win-unpacked"

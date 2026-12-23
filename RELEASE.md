@@ -1,5 +1,5 @@
-## Gamepad Calibration by Paker 0.4.19
+## Gamepad Calibration by Paker 0.4.20
 
-Program i strona mają teraz standardowy wygląd Paker: nazwa i ikony w jednym pasku, koło zębate z oknem ustawień, a na telefonie nic nie jest ściśnięte ani ucięte. W innych językach nie ma już polskich napisów.
+Pasek na dole ma pełny napis „Zobacz na PakerSoft.com” w języku programu, a w wąskim oknie „PakerSoft.com”. Widać go także na telefonie trzymanym bokiem.
 
-The program and the page now follow the standard Paker layout: name and icons in one bar, a gear with the settings window, and nothing squeezed or cut off on a phone. Polish labels no longer appear in other languages.
+The bar at the bottom now says “See on PakerSoft.com” in the program’s language, or “PakerSoft.com” in a narrow window. It also stays visible on a phone held sideways.
