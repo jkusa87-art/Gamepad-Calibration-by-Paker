@@ -1,14 +1,14 @@
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
 const web=fs.readFileSync('index.html','utf8');
-const desktop=web.replace('<link rel="icon" href="assets/icon.png" type="image/png">','<link rel="icon" href="assets/icon.svg" type="image/svg+xml">').replace('<script src="paker-theme.js"></script>\n','');
+const desktop=web.replace('<link rel="icon" href="assets/icon.png" type="image/png">','<link rel="icon" href="assets/icon.svg" type="image/svg+xml">');
 assert.equal(fs.readFileSync('desktop/index.html','utf8'),desktop);
-for(const f of ['calibration.js','i18n.js','paker-ads.js'])assert.deepEqual(fs.readFileSync(f),fs.readFileSync('desktop/'+f),f);
+for(const f of ['calibration.js','i18n.js','paker-ads.js','paker-theme.js'])assert.deepEqual(fs.readFileSync(f),fs.readFileSync('desktop/'+f),f);
 for(const f of [web,desktop])for(const m of f.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
 const handlers={},deleted=[];
-const ctx={self:{registration:{scope:'https://example.test/gcp/'},addEventListener:(e,fn)=>handlers[e]=fn},URL,Response,caches:{keys:async()=>['gcp-v12','gcp-v13','other-app'],delete:async k=>deleted.push(k),open:async()=>({addAll:async files=>assert(files.includes('calibration.js')),match:async()=>null})},fetch:async()=>{throw Error('offline')}};
+const ctx={self:{registration:{scope:'https://example.test/gcp/'},addEventListener:(e,fn)=>handlers[e]=fn},URL,Response,caches:{keys:async()=>['gcp-v13','gcp-v14','other-app'],delete:async k=>deleted.push(k),open:async()=>({addAll:async files=>assert(files.includes('calibration.js')),match:async()=>null})},fetch:async()=>{throw Error('offline')}};
 vm.runInNewContext(fs.readFileSync('sw.js','utf8'),ctx);
-(async()=>{let p;handlers.install({waitUntil:x=>p=x});await p;handlers.activate({waitUntil:x=>p=x});await p;assert.deepEqual(deleted,['gcp-v12']);
+(async()=>{let p;handlers.install({waitUntil:x=>p=x});await p;handlers.activate({waitUntil:x=>p=x});await p;assert.deepEqual(deleted,['gcp-v13']);
 let called=false;handlers.fetch({request:{method:'GET',url:'https://elsewhere.test/index.html'},respondWith:()=>called=true});assert(!called);
 handlers.fetch({request:{method:'POST',url:'https://example.test/gcp/index.html'},respondWith:()=>called=true});assert(!called);
 console.log('Web/desktop synchronization, syntax and cache isolation passed')})().catch(e=>{console.error(e);process.exitCode=1});

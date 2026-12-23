@@ -1,5 +1,5 @@
-## Gamepad Calibration by Paker 0.4.17
+## Gamepad Calibration by Paker 0.4.18
 
-W prawym górnym rogu jest jedna ikona ustawień. Tryb (jak w systemie, jasny, ciemny) i język wybiera się w ustawieniach. Ikona jest na stałe w pasku, w jednym poziomie z nazwą programu.
+Program i strona mają teraz standardowy wygląd Paker: nazwa i ikony w jednym pasku, koło zębate z oknem ustawień, a na telefonie nic nie jest ściśnięte ani ucięte.
 
-There is a single settings icon in the top right corner. Theme (follow system, light, dark) and language are chosen in settings. The icon stays in the bar, level with the program name.
+The program and the page now follow the standard Paker layout: name and icons in one bar, a gear with the settings window, and nothing squeezed or cut off on a phone.

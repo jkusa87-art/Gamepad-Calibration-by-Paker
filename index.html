@@ -85,12 +85,12 @@ footer{padding:28px 0 48px;color:var(--mute);font-size:14px}
 /* ---- panel (układ aplikacji) ---- */
 body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(#fdeedd,#2a2118),transparent 70%) no-repeat;min-height:100vh}
 .app{max-width:1240px;margin:0 auto;padding:0 max(3vw,14px) 40px}
-.topbar{display:flex;gap:14px 20px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:18px 0 14px}
+.topbar{display:flex;align-items:center;padding:9px 0;margin:0 calc(-1*max(3vw,14px)) 12px;padding-left:max(3vw,14px);background:var(--panel);border-bottom:1px solid var(--line)}.app>.hr{margin:0 0 14px}
 .topbar .brandrow{align-items:center}
-.topbar .logo{width:56px;height:56px;border-radius:14px}
-.topbar h1{font-size:clamp(22px,3vw,30px);font-weight:800;letter-spacing:-.01em}
+.topbar .brandrow{gap:12px;min-width:0}.topbar .logo{width:40px;height:40px;border-radius:10px}
+.topbar h1{font-size:clamp(17px,2.2vw,22px);line-height:1.2;font-weight:800;letter-spacing:-.01em}
 .topbar h1 small{font-size:.5em;margin-left:4px;vertical-align:.4em}
-.topbar p.sub{margin:2px 0 0;font-size:14px;font-weight:600;color:var(--mute)}
+.topbar p.sub{margin:2px 0 0;font-size:13px;line-height:1.25;font-weight:500;color:var(--mute)}
 .plat{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0 14px}
 .plat button{display:flex;gap:10px;align-items:center;justify-content:center;min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 1px 0 rgba(0,0,0,.03)}
 .plat button svg{width:26px;height:26px;fill:currentColor}
@@ -142,6 +142,9 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
 .score{display:flex;align-items:center;gap:14px;margin-bottom:10px}.score b{font-size:40px;line-height:1;font-weight:800}
 .score.good b{color:var(--ok)}.score.mid b{color:var(--warn)}.score.bad b{color:var(--acc)}
 #rep ul{margin:8px 0 0;padding-left:20px}#rep li{margin:4px 0}
+/* telefon: zakładki bez pasków przewijania, kafelki po dwa w rzędzie */
+.tabs{overflow-y:hidden;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+@media(max-width:560px){.tiles{grid-template-columns:1fr 1fr}.tiles .tile:last-child{grid-column:1/-1}.tabs button{padding:10px 12px;font-size:15px}}
 </style>
 <script src="paker-theme.js"></script>
 <script src="i18n.js"></script>
@@ -149,17 +152,17 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
 </head>
 <body>
 <div class="app">
-<div class="topbar">
-  <div class="brandrow"><img class="logo" id="appLogo" src="assets/icon.png" data-anim="assets/icon-anim.webp" alt="" width="56" height="56">
+<header class="topbar">
+  <div class="brandrow"><img class="logo" id="appLogo" src="assets/icon.png" data-anim="assets/icon-anim.webp" alt="" width="44" height="44">
   <div>
-    <h1>Gamepad <small>Calibration</small> <span class="by">by Paker</span></h1>
+    <h1>Gamepad Calibration <span class="by">by Paker</span></h1>
     <p class="sub" data-t="sub">Test i kalibracja padów Xbox, PlayStation i Switch</p>
   </div></div>
-  <div class="hr">
-    <select id="lang" aria-label="Language" data-notr class="langsel"></select>
-    <span class="chip" id="chip"><i></i><span id="chipTxt"></span></span>
-    <button class="btn" id="installBtn" hidden data-t="install">Zainstaluj aplikację</button>
-  </div>
+</header>
+<div class="hr">
+  <select id="lang" aria-label="Language" data-notr class="langsel"></select>
+  <span class="chip" id="chip"><i></i><span id="chipTxt"></span></span>
+  <button class="btn" id="installBtn" hidden data-t="install">Zainstaluj aplikację</button>
 </div>
 
 <div class="plat" id="plat" role="group" aria-label="Platforma">
@@ -695,7 +698,7 @@ $('#lrnSend').onclick=()=>{const g=cur();if(!g||!$('#lrnOk').checked)return;cons
  const ok=copyText(body);openFeedback();
  $('#lrnTips').hidden=false;$('#lrnTips').textContent=ok?X('Raport skopiowany. Wklej go w polu opisu w formularzu.','Report copied. Paste it into the description field of the form.'):X('Nie udało się skopiować raportu.','Could not copy the report.')};
 function copyText(t){const a=document.createElement('textarea');a.value=t;a.setAttribute('data-notr','');document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok}
-const APP_VERSION='0.4.17';
+const APP_VERSION='0.4.18';
 function openFeedback(){const p=/Electron/.test(navigator.userAgent)?'Windows':'Web';window.open('https://pakersoft.com/feedback/index.html#app=gamepad-calibration&version='+APP_VERSION+'&platform='+p+'&lang='+(L==='pl'?'pl':'en'),'_blank','noopener')}
 $('#fbBtn').onclick=openFeedback;
 
