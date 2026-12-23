@@ -600,7 +600,7 @@ Object.assign(T.pl,{lvT:'Pomiary na żywo',covHelp:'Pierścień pokazuje, które
 Object.assign(T.en,{lvT:'Live measurements',covHelp:'The ring shows which stick directions are already measured (green = covered).',logT:'Calibration log',repT:'Last calibration report',repNone:'The report appears when the wizard finishes.',
  lrnT:'What the app learns',lrnLead:'History compares measurements of the model, not the physical unit. Its median is advisory and does not change the profile automatically.',
  lrnCvH:'Quality score of successive calibrations of this model (0–100).',lrnOk:'I agree that anonymous results (pad model and numbers, no serial number) may help improve the app',lrnSend:'Send feedback with report',fb:'Send feedback',lrnClr:'Clear history',lrnPriv:'Nothing is sent automatically. The button opens a ready-made GitHub issue that you review and submit yourself.'});
-const X=(pl,en)=>L==='pl'?pl:en;
+const X=(pl,en)=>{if(L!=='pl')return en;window.PakerI18n&&PakerI18n.fallback([pl],[en]);return pl};
 const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
 const sd=a=>{if(a.length<2)return 0;const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length)};
 
@@ -698,7 +698,7 @@ $('#lrnSend').onclick=()=>{const g=cur();if(!g||!$('#lrnOk').checked)return;cons
  const ok=copyText(body);openFeedback();
  $('#lrnTips').hidden=false;$('#lrnTips').textContent=ok?X('Raport skopiowany. Wklej go w polu opisu w formularzu.','Report copied. Paste it into the description field of the form.'):X('Nie udało się skopiować raportu.','Could not copy the report.')};
 function copyText(t){const a=document.createElement('textarea');a.value=t;a.setAttribute('data-notr','');document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok}
-const APP_VERSION='0.4.18';
+const APP_VERSION='0.4.19';
 function openFeedback(){const p=/Electron/.test(navigator.userAgent)?'Windows':'Web';window.open('https://pakersoft.com/feedback/index.html#app=gamepad-calibration&version='+APP_VERSION+'&platform='+p+'&lang='+(L==='pl'?'pl':'en'),'_blank','noopener')}
 $('#fbBtn').onclick=openFeedback;
 
@@ -716,6 +716,9 @@ applyLang();
 <script>/* animowana ikona programu: po najechaniu lub dotknięciu, jak na stronie i w Menedżerze */
 (function(){var l=document.getElementById('appLogo');if(!l)return;var s=l.src,a=l.dataset.anim;new Image().src=a;
 function on(){l.src=a}function off(){l.src=s}l.addEventListener('mouseenter',on);l.addEventListener('mouseleave',off);
-l.addEventListener('touchstart',function(){on();clearTimeout(l._t);l._t=setTimeout(off,4000)},{passive:true});})();</script>
+l.addEventListener('touchstart',function(){on();clearTimeout(l._t);l._t=setTimeout(off,4000)},{passive:true});})();
+/* brak tłumaczenia → angielski */
+if(window.PakerI18n&&PakerI18n.lang!=='pl'){PakerI18n.fallback(T.pl,T.en);PakerI18n.fallback(['Wartości dla Steama','Windows podaje każdy pad XInput jako „Xbox 360", dlatego dokładny model możesz wskazać ręcznie.'],['Values for Steam','Windows reports every XInput pad as “Xbox 360”, so you can pick the exact model by hand.']);T.pl.how=T.en.how;applyLang()}
+</script>
 </body>
 </html>

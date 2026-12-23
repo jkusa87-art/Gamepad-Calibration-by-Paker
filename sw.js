@@ -1,4 +1,4 @@
-const PREFIX='gcp-',C=PREFIX+'v14',F=['./','index.html','calibration.js','paker-ads.js','paker-theme.js','i18n.js','manifest.webmanifest','assets/icon.svg','assets/icon.png','assets/icon-anim.webp'];
+const PREFIX='gcp-',C=PREFIX+'v15',F=['./','index.html','calibration.js','paker-ads.js','paker-theme.js','i18n.js','manifest.webmanifest','assets/icon.svg','assets/icon.png','assets/icon-anim.webp'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==C).map(k=>caches.delete(k))))));
 self.addEventListener('fetch',e=>{
