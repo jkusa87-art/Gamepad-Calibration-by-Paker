@@ -1,5 +1,6 @@
 'use strict';
 const { app, BrowserWindow, shell, session, dialog } = require('electron');
+require('./menu-pol.js'); // Wklej pod prawym przyciskiem
 const path = require('path');
 const { pathToFileURL } = require('url');
 const PAGE = pathToFileURL(path.join(__dirname, 'index.html')).href;
