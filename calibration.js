@@ -19,5 +19,12 @@ function validate(p){if(!p||p.v!==1||typeof p.pad!=='string'||p.pad.length>1024|
 for(const k of ['L','R']){const q=p[k];if(!q||!['cx','cy'].every(x=>finite(q[x],-1,1))||!['minx','maxx','miny','maxy'].every(x=>finite(q[x],-1.5,1.5))||!(q.minx<q.cx&&q.cx<q.maxx&&q.miny<q.cy&&q.cy<q.maxy)||!finite(q.noise,0,3)||!finite(q.dz,0,.99)||!Array.isArray(q.rim)||q.rim.length!==36||!q.rim.every(v=>finite(v,0,1.5))||!(q.round===null||finite(q.round,0,1.5)))return null;a[k]={cx:q.cx,cy:q.cy,minx:q.minx,maxx:q.maxx,miny:q.miny,maxy:q.maxy,noise:q.noise,dz:q.dz,rim:[...q.rim],round:q.round}}
 const t=p.trgAvg;if(!t||!finite(t.min,0,1)||!finite(t.max,0,1)||t.min>=t.max)return null;a.trgAvg={min:t.min,max:t.max};
 if(p.trg&&['min','max'].every(n=>Array.isArray(p.trg[n])&&p.trg[n].length===2&&p.trg[n].every(v=>finite(v,0,1)))&&[0,1].every(i=>p.trg.min[i]<p.trg.max[i]))a.trg={min:[...p.trg.min],max:[...p.trg.max]};return a}
-return {identity,supported,same,applyStick,applyTrg,coverage,adequate,circErr,centre,rangeReady,triggersReady,profile,validate};
+/* Battery level from a Sony input report (WebHID data, without the report ID). Offsets follow the Linux hid-playstation driver. Returns null when the report carries no battery. */
+function battery(model,reportId,data){const b=data instanceof DataView?new Uint8Array(data.buffer,data.byteOffset,data.byteLength):data;if(!b)return null;
+const usb=reportId===1&&b.length>=63,o=model==='DS5'?(usb?52:reportId===0x31&&b.length>=77?53:-1):model==='DS4'?(usb?29:reportId===0x11&&b.length>=77?31:-1):-1;if(o<0)return null;
+const s=b[o],n=s&15,st=s>>4;
+if(model==='DS5'){if(st===2)return{level:100,charging:false,full:true};if(st>1||n>10)return null;return{level:Math.min(100,n*10+5),charging:st===1,full:false}}
+if(st&1){if(n<10)return{level:n*10+5,charging:true,full:false};if(n===10)return{level:100,charging:true,full:false};return n===11?{level:100,charging:false,full:true}:null}
+return{level:n<10?n*10+5:100,charging:false,full:false}}
+return {battery,identity,supported,same,applyStick,applyTrg,coverage,adequate,circErr,centre,rangeReady,triggersReady,profile,validate};
 });

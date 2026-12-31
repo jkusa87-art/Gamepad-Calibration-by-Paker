@@ -145,6 +145,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
 /* telefon: zakładki bez pasków przewijania, kafelki po dwa w rzędzie */
 .tabs{overflow-y:hidden;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
 @media(max-width:560px){.tiles{grid-template-columns:1fr 1fr}.tiles .tile:last-child{grid-column:1/-1}.tabs button{padding:10px 12px;font-size:15px}}
+#hwBatRow[hidden],#padCopyMsg[hidden]{display:none}
 </style>
 <script src="paker-theme.js" data-pomoc="gamepad-calibration"></script>
 <script src="i18n.js"></script>
@@ -273,7 +274,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
       <div class="bar" style="margin-top:8px"><div id="hwBar"></div></div>
     </div>
     <div style="display:grid;gap:16px">
-      <div class="card" id="hwInfoCard"><h3 data-t="hwInfoT">Informacje o padzie</h3><div class="stat" id="hwInfo"><span>–</span><b>–</b></div><div class="row"><button class="btn" id="hwReset" disabled>Uruchom ponownie pad</button></div></div>
+      <div class="card" id="hwInfoCard"><h3 data-t="hwInfoT">Informacje o padzie</h3><div class="stat" id="hwInfo"><span>–</span><b>–</b></div><div class="stat" id="hwBatRow" style="margin-top:8px" hidden><span data-t="bat">Bateria</span><b id="hwBat"></b></div><div class="row"><button class="btn" id="hwReset" disabled>Uruchom ponownie pad</button></div></div>
       <div class="msg" data-t="warn3b"></div>
       <div class="info" style="margin:0"><b class="k" data-t="hwOrder">Kolejność</b><span data-t="hwOrderTxt"></span></div>
     </div>
@@ -311,6 +312,9 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
       <div class="stat" style="margin-top:12px" id="padInfo"></div>
       <label id="xmWrap" style="display:none;margin-top:12px;font-size:13px">Model Xbox: <select id="xModel" style="margin-left:6px"><option value="">Xbox (XInput)</option><option>Xbox 360</option><option>Xbox One</option><option>Xbox Elite</option><option>Xbox Series</option></select></label>
       <p id="xmNote" style="display:none;font-size:12px;opacity:.7;margin:6px 0 0">Windows podaje każdy pad XInput jako „Xbox 360", dlatego dokładny model możesz wskazać ręcznie.</p>
+      <div class="row"><button class="btn" id="padCopy" data-t="padCopy">Skopiuj dane pada</button></div>
+      <p class="lead" style="margin:0;font-size:13px" data-t="padCopyL">Gdy pad nie działa, poruszaj drążkami i wciśnij wszystkie przyciski, skopiuj dane i wklej je w „Prześlij uwagi”. Dane nie zawierają numeru seryjnego.</p>
+      <div class="msg" id="padCopyMsg" role="status" hidden></div>
     </div>
   </div>
 </div>
@@ -440,6 +444,14 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
 // ---- zapis w padzie (WebHID, DS4 / DualSense) – protokół wg projektu dualshock-tools (MIT) ----
 Object.assign(T.pl,{hwUncertain:'Połączenie lub operacja przerwana. Stan zapisu jest niepewny: połącz ponownie i sprawdź pad przed dalszą kalibracją.'});Object.assign(T.en,{hwUncertain:'Connection or operation interrupted. Write status is uncertain: reconnect and test the controller before further calibration.'});
 const HW={d:null,m:null,busy:false,step:null,ci:0,dirty:false};
+Object.assign(T.pl,{bat:'Bateria',padCopy:'Skopiuj dane pada',padCopyL:'Gdy pad nie działa, poruszaj drążkami i wciśnij wszystkie przyciski, skopiuj dane i wklej je w „Prześlij uwagi”. Dane nie zawierają numeru seryjnego.'});Object.assign(T.en,{bat:'Battery',padCopy:'Copy pad data',padCopyL:'If the pad does not work, move the sticks and press every button, copy the data and paste it into “Send feedback”. The data contains no serial number.'});
+// ---- bateria pada (tylko odczyt, z raportów wejściowych DS4 / DualSense) ----
+const BAT={v:null,at:0};
+function batShow(v){BAT.v=v;$('#hwBatRow').hidden=!v;if(!v)return;const b=$('#hwBat');b.className=v.level<=20?'bad':'good';b.innerHTML=`<span>${v.level}%</span>`+(v.full?` · <span>${X('naładowana','charged')}</span>`:v.charging?` · <span>${X('ładuje się','charging')}</span>`:'')}
+function batReport(e){if(!HW.d||e.device!==HW.d)return;const now=Date.now();if(now-BAT.at<2000)return;const v=C.battery(HW.m,e.reportId,e.data);if(v){BAT.at=now;batShow(v)}}
+function batWatch(d){BAT.at=0;batShow(null);d.removeEventListener('inputreport',batReport);d.addEventListener('inputreport',batReport)}
+function batOk(){return !BAT.v||BAT.v.level>20||confirm(tr14(X('Bateria pada jest słaba. Naładuj pad przed kalibracją, bo rozładowanie w trakcie zapisu może go rozkalibrować. Kontynuować mimo to?','The pad battery is low. Charge the pad before calibrating: running out of power while saving can leave it miscalibrated. Continue anyway?')))}
+const tr14=s=>window.PakerI18n?PakerI18n.T(s):s;
 const SONY=0x054c,HWID={0x05c4:'DS4',0x09cc:'DS4',0x0ce6:'DS5'};
 const hwMsg=k=>{$('#hwMsg').textContent=Array.isArray(k)?k[0]:(T[L][k]||k)};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -458,9 +470,9 @@ function hwUi(){const on=!!HW.d?.opened&&!HW.busy&&!HW.step;$('#hwC').disabled=!
 $('#hwOk').onchange=hwUi;
 $('#hwConn').onclick=async()=>{if(!navigator.hid){hwMsg('hwNoHid');return}if(HW.busy||HW.step)return;HW.busy=true;hwUi();
  try{const ds=await navigator.hid.requestDevice({filters:[0x05c4,0x09cc,0x0ce6].map(p=>({vendorId:SONY,productId:p}))});if(ds.length!==1)return;const d=ds[0];
-  if(d.vendorId!==SONY||!HWID[d.productId]){hwMsg('hwNoSupport');return}if(HW.d&&HW.d!==d&&HW.d.opened)await HW.d.close();if(!d.opened)await d.open();HW.d=d;HW.m=HWID[d.productId];HW.dirty=false;
+  if(d.vendorId!==SONY||!HWID[d.productId]){hwMsg('hwNoSupport');return}if(HW.d&&HW.d!==d&&HW.d.opened)await HW.d.close();if(!d.opened)await d.open();HW.d=d;HW.m=HWID[d.productId];HW.dirty=false;batWatch(d);
   $('#hwName').textContent=(HW.m==='DS4'?'DualShock 4':'DualSense')+' ('+d.productName+')';$('#hwDot').parentNode.classList.add('on');hwMsg('hwConnected');await hwInfo()}catch(e){hwMsg('hwFail')}finally{HW.busy=false;hwUi()}};
-navigator.hid?.addEventListener('disconnect',e=>{if(e.device!==HW.d)return;HW.d=null;HW.m=null;HW.step=null;HW.dirty=false;$('#hwName').textContent='–';$('#hwDot').parentNode.classList.remove('on');$('#hwInfo').textContent='–';hwMsg('hwUncertain');hwUi()});
+navigator.hid?.addEventListener('disconnect',e=>{if(e.device!==HW.d)return;batShow(null);HW.d=null;HW.m=null;HW.step=null;HW.dirty=false;$('#hwName').textContent='–';$('#hwDot').parentNode.classList.remove('on');$('#hwInfo').textContent='–';hwMsg('hwUncertain');hwUi()});
 
 // ---- informacje o padzie (tylko odczyt; offsety i modele płytek wg dualshock-tools, MIT) ----
 const ascii=a=>String.fromCharCode(...a.filter(x=>x>31&&x<127)).trim();
@@ -478,11 +490,11 @@ async function hwInfo(){const e=$('#hwInfo'),R=(k,v)=>`<span>${k}</span><b>${esc
   }catch(x){h+=R(X('Wersje','Versions'),X('nie udało się odczytać','could not read'))+R(X('Rodzaj','Type'),X('prawdopodobny klon','probable clone'))}}
  else h+=R(X('Rodzaj','Type'),'DualSense');
  e.innerHTML=h;$('#hwReset').disabled=HW.m!=='DS4'}
-$('#hwReset').onclick=async()=>{if(!HW.d?.opened||HW.busy||HW.step||HW.m!=='DS4')return;HW.busy=true;hwUi();try{await hwSend(0xa0,[4,1,0])}catch(e){HW.busy=false;hwMsg('hwUncertain');hwUi();return}HW.d=null;HW.dirty=false;HW.busy=false;$('#hwName').textContent='–';$('#hwDot').parentNode.classList.remove('on');hwMsg('hwIdle');hwUi();$('#hwInfo').innerHTML='<span>–</span><b>'+X('Pad uruchomił się ponownie. Połącz go znowu.','The pad restarted. Connect it again.')+'</b>';$('#hwReset').disabled=true};
+$('#hwReset').onclick=async()=>{if(!HW.d?.opened||HW.busy||HW.step||HW.m!=='DS4')return;HW.busy=true;hwUi();try{await hwSend(0xa0,[4,1,0])}catch(e){HW.busy=false;hwMsg('hwUncertain');hwUi();return}batShow(null);HW.d=null;HW.dirty=false;HW.busy=false;$('#hwName').textContent='–';$('#hwDot').parentNode.classList.remove('on');hwMsg('hwIdle');hwUi();$('#hwInfo').innerHTML='<span>–</span><b>'+X('Pad uruchomił się ponownie. Połącz go znowu.','The pad restarted. Connect it again.')+'</b>';$('#hwReset').disabled=true};
 async function hwGuard(fn){if(HW.busy||!HW.d?.opened)return;if(!$('#hwOk').checked){hwMsg('hwNeedAgree');return}HW.busy=true;hwUi();$('#hwBar').style.width='30%';
  try{await fn()}catch(e){HW.step=null;HW.dirty=false;hwMsg('hwUncertain')}HW.busy=false;$('#hwBar').style.width='0';hwUi()}
-$('#hwC').onclick=()=>{HW.step='c0';hwMsg('hwCStart');hwUi()};
-$('#hwR').onclick=()=>{HW.step='r0';hwMsg('hwRStart');hwUi()};
+$('#hwC').onclick=()=>{if(!batOk())return;HW.step='c0';hwMsg('hwCStart');hwUi()};
+$('#hwR').onclick=()=>{if(!batOk())return;HW.step='r0';hwMsg('hwRStart');hwUi()};
 $('#hwNext').onclick=()=>hwGuard(async()=>{const st=HW.step;
  if(st==='c0'){await hwOp('cB');HW.ci=0;HW.step='c1';$('#hwMsg').textContent=T[L].hwCPos[0]}
  else if(st&&st[0]==='c'){const n=+st[1];await sleep(150);await hwOp('cS');if(n<4){HW.step='c'+(n+1);$('#hwMsg').textContent=T[L].hwCPos[n]}else{await sleep(200);await hwOp('cE');HW.step=null;HW.dirty=true;hwMsg('hwCDone')}}
@@ -559,7 +571,7 @@ function tick(force){const g=cur(),now=performance.now();
 // rysunek pada
 const ids=[...document.querySelectorAll('.pad [data-b]')];
 function loop2(){requestAnimationFrame(loop2);if(document.hidden)return;const g=cur();if(!g)return;tickN++;
- if(g){const s=sticks(g);
+ if(g){seenPad(g);const s=sticks(g);
   for(const [k,cv] of [['L','cvL'],['R','cvR']]){const tr=TR[cv],p=s[k];if(Math.hypot(p[0],p[1])>.06){const l=tr[tr.length-1];if(!l||Math.hypot(l[0]-p[0],l[1]-p[1])>.01){tr.push([p[0],p[1]]);if(tr.length>700)tr.shift()}}}
   const tl=g.buttons[6]?.value||0,tr2=g.buttons[7]?.value||0;$('#fLT').setAttribute('width',96*tl);$('#fRT').setAttribute('width',96*tr2);
   ids.forEach(e=>{const i=+e.dataset.b;e.classList.toggle('on',!!g.buttons[i]?.pressed)});
@@ -699,8 +711,20 @@ $('#lrnSend').onclick=()=>{const g=cur();if(!g||!$('#lrnOk').checked)return;cons
  const ok=copyText(body);openFeedback();
  $('#lrnTips').hidden=false;$('#lrnTips').textContent=ok?X('Raport skopiowany. Wklej go w polu opisu w formularzu.','Report copied. Paste it into the description field of the form.'):X('Nie udało się skopiować raportu.','Could not copy the report.')};
 function copyText(t){const a=document.createElement('textarea');a.value=t;a.setAttribute('data-notr','');document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok}
-const APP_VERSION='0.4.23';
-function openFeedback(){const p=/Electron/.test(navigator.userAgent)?'Windows':'Web';window.open('https://pakersoft.com/feedback/index.html#app=gamepad-calibration&version='+APP_VERSION+'&platform='+p+'&lang='+(L==='pl'?'pl':'en'),'_blank','noopener')}
+// ---- dane pada do zgłoszenia: co przeglądarka naprawdę dostaje ----
+const SEEN={id:null,b:new Set(),ax:[],bv:[]};
+function seenPad(g){const id=C.identity(g);if(SEEN.id!==id){SEEN.id=id;SEEN.b.clear();SEEN.ax=[];SEEN.bv=[]}
+ g.axes.forEach((v,i)=>{const r=SEEN.ax[i]||(SEEN.ax[i]=[v,v]);if(v<r[0])r[0]=v;if(v>r[1])r[1]=v});
+ g.buttons.forEach((b,i)=>{if(b.pressed)SEEN.b.add(i);SEEN.bv[i]=Math.max(SEEN.bv[i]||0,b.value)})}
+function padData(){const a=pads(),g=cur(),n=v=>+(+v).toFixed(3),o=[`Gamepad Calibration by Paker ${APP_VERSION} (${/Electron/.test(navigator.userAgent)?'Windows':'Web'})`,`System: ${navigator.userAgent}`,`Pads: ${a.length}  WebHID: ${navigator.hid?'yes':'no'}`];
+ for(const p of a){o.push('',`[${p.index}]${g&&p.index===g.index?' *':''} ${p.id}`,`type: ${typeOf(p)}  mapping: ${p.mapping||'none'}  axes: ${p.axes.length}  buttons: ${p.buttons.length}  rumble: ${p.vibrationActuator||p.hapticActuators?.length?'yes':'no'}`,
+  `axes now: ${p.axes.map(n).join(', ')}`,`buttons now: ${p.buttons.map((b,i)=>b.pressed||b.value?i+'='+n(b.value):'').filter(Boolean).join(', ')||'-'}`);
+  if(C.identity(p)===SEEN.id)o.push(`axes range: ${SEEN.ax.map((r,i)=>i+': '+n(r[0])+'..'+n(r[1])).join(', ')}`,`buttons seen: ${[...SEEN.b].sort((x,y)=>x-y).join(', ')||'-'}`,`buttons max: ${SEEN.bv.map((v,i)=>v?i+'='+n(v):'').filter(Boolean).join(', ')||'-'}`,`refresh: ${pollHz?pollHz+' Hz':'-'}`)}
+ if(HW.d)o.push('',`HID: ${HW.m} 054C:${h4(HW.d.productId)}  battery: ${BAT.v?BAT.v.level+'%'+(BAT.v.charging?' charging':BAT.v.full?' full':''):'-'}`);
+ return o.join('\n')}
+$('#padCopy').onclick=()=>{const ok=copyText(padData()),m=$('#padCopyMsg');m.hidden=false;m.textContent=ok?X('Dane skopiowane. Wklej je w polu opisu w „Prześlij uwagi”.','Data copied. Paste it into the description field in “Send feedback”.'):X('Nie udało się skopiować danych.','Could not copy the data.')};
+const APP_VERSION='0.4.25';
+function openFeedback(){const p=/Electron/.test(navigator.userAgent)?'Windows':'Web';window.open('https://pakersoft.com/feedback/index.html#app=gamepad-calibration&version='+APP_VERSION+'&platform='+p+'&lang='+((window.PakerI18n?PakerI18n.lang:L)==='pl'?'pl':'en'),'_blank','noopener')}
 $('#fbBtn').onclick=openFeedback;
 
 // pętla odświeżająca
