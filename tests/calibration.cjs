@@ -16,4 +16,15 @@ d=data();d.bucket.L.fill(0,0,9);assert(!C.rangeReady(d));d=data();d.rest.length=
 d=data();d.tmax[1]=.1;assert(!C.triggersReady(d));
 for(const bad of [{...full,v:2},{...full,L:{...full.L,dz:1}},{...full,L:{...full.L,cx:NaN}},{...full,L:{...full.L,rim:[1]}},{...full,R:{...full.R,minx:1}},{...full,trgAvg:{min:.8,max:.2}},{...full,at:'invalid'}])assert(!C.validate(bad));
 assert.deepEqual(C.validate(full),full);
+const rep=(len,o,v)=>{const b=new Uint8Array(len);b[o]=v;return new DataView(b.buffer)};
+assert.deepEqual(C.battery('DS5',1,rep(63,52,0x03)),{level:35,charging:false,full:false});
+assert.deepEqual(C.battery('DS5',1,rep(63,52,0x11)),{level:15,charging:true,full:false});
+assert.deepEqual(C.battery('DS5',1,rep(63,52,0x2a)),{level:100,charging:false,full:true});
+assert.equal(C.battery('DS5',1,rep(63,52,0xf0)),null);assert.equal(C.battery('DS5',1,rep(9,0,5)),null);
+assert.deepEqual(C.battery('DS5',0x31,rep(77,53,0x0a)),{level:100,charging:false,full:false});
+assert.deepEqual(C.battery('DS4',1,rep(63,29,0x11)),{level:15,charging:true,full:false});
+assert.deepEqual(C.battery('DS4',1,rep(63,29,0x1b)),{level:100,charging:false,full:true});
+assert.equal(C.battery('DS4',1,rep(63,29,0x1e)),null);
+assert.deepEqual(C.battery('DS4',0x11,rep(77,31,0x05)),{level:55,charging:false,full:false});
+assert.equal(C.battery('XX',1,rep(63,29,5)),null);
 console.log('Calibration tests passed');
