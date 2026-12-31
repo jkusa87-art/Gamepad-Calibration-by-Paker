@@ -36,21 +36,71 @@ jobs:
           node tests/calibration.cjs
           node tests/sync.cjs
           node tests/release.cjs
+          node tests/pad-cfg.cjs
+          g++ -std=c++17 -Wall -Wextra -Werror tests/pad-logic.cpp -o /tmp/pad-logic && /tmp/pad-logic
           node --check desktop/main.js
+          node --check desktop/preload.js
           node --check desktop/generate-uninstall.js
           node --check sw.js
-  desktop-windows:
+  # Pad w Windowsie: jeden mały program 32-bitowy dla obu wydań
+  pad:
     needs: verify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build PakerPad.exe
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw "no MSVC" }
+          $v = $env:VERSION.Split('.')
+          @"
+          call "$vs\VC\Auxiliary\Build\vcvarsall.bat" x64_x86 || exit /b 1
+          rc /nologo /d VER=$($v[0]),$($v[1]),$($v[2]),0 /d VERS=\"$env:VERSION\" /fo pad.res pad\pad.rc || exit /b 1
+          cl /nologo /utf-8 /std:c++17 /O1 /MT /EHsc /W3 /DUNICODE /D_UNICODE pad\pad.cpp pad.res /Fe:PakerPad.exe /link /SUBSYSTEM:WINDOWS,6.01 /DYNAMICBASE /NXCOMPAT setupapi.lib cfgmgr32.lib winmm.lib gdi32.lib user32.lib shell32.lib ole32.lib advapi32.lib || exit /b 1
+          "@ | Set-Content build-pad.cmd -Encoding ascii
+          cmd /c build-pad.cmd
+          if ($LASTEXITCODE -ne 0) { throw "build failed" }
+          (Get-Item PakerPad.exe).VersionInfo | Format-List FileVersion, ProductName, FileDescription
+      - name: Próby na prawdziwym Windows
+        shell: pwsh
+        run: |
+          function Pad([string[]]$a) { $o = (& ./PakerPad.exe @a | Out-String).Trim(); Write-Host "$($a -join ' ') -> $LASTEXITCODE $o"; $script:code = $LASTEXITCODE; return $o }
+          Pad '--simtest' | Out-Null; if ($code -ne 0) { throw "simtest $code" }
+          $s = Pad '--status' | ConvertFrom-Json; if ($s.agent -or $s.autostart) { throw "status" }
+          Pad '--wake-list' | ConvertFrom-Json | Out-Null
+          # ta sama lista co w powercfg: do budzenia, z jakimkolwiek budzeniem, wszystkie urządzenia
+          $mine = ((Pad '--wake-count') -split "`r?`n")[0].Split(' ') | ForEach-Object { [int]$_ }
+          $n = foreach ($q in 'wake_programmable', 'wake_from_any', 'all_devices') { @(powercfg /devicequery $q | Where-Object { $_.Trim() -and $_ -notmatch '^NONE' }).Count }
+          Write-Host "PakerPad: $mine  powercfg: $n"
+          $dir = "$env:APPDATA\Gamepad Calibration by Paker"; New-Item -ItemType Directory -Force $dir | Out-Null
+          "[pad]`r`nenabled=1`r`nmouse=1`r`ncMenu=264`r`n" | Set-Content "$dir\pad.ini" -Encoding unicode
+          Pad '--autostart','1' | Out-Null
+          Start-Process ./PakerPad.exe -ArgumentList '--agent'; Start-Sleep 4
+          $s = Pad '--status' | ConvertFrom-Json; if (-not $s.agent -or -not $s.mouse -or -not $s.autostart) { throw "agent not running" }
+          $p = Get-Process PakerPad; Write-Host "RAM $([int]($p.WorkingSet64/1MB)) MB, CPU $($p.CPU) s"
+          "[pad]`r`nenabled=0`r`n" | Set-Content "$dir\pad.ini" -Encoding unicode; Start-Sleep 3
+          if (Get-Process PakerPad -ErrorAction SilentlyContinue) { throw "agent ignores being turned off" }
+          Pad '--autostart','0' | Out-Null; $s = Pad '--status' | ConvertFrom-Json; if ($s.agent -or $s.autostart) { throw "still on" }
+      - uses: actions/upload-artifact@v4
+        with: { name: paker-pad, path: PakerPad.exe, if-no-files-found: error }
+  desktop-windows:
+    needs: [verify, pad]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: paker-pad, path: desktop }
       - name: Build folderu aplikacji
         working-directory: desktop
         run: |
           npm ci
           npm run dist:win
+          if (-not (Test-Path dist/win-unpacked/PakerPad.exe)) { throw "PakerPad.exe missing" }
       - name: Instalator (NSIS)
         shell: pwsh
         env:
@@ -68,12 +118,14 @@ jobs:
         with: { name: windows-installer, path: GamepadCalibration-Windows.exe, if-no-files-found: error }
   # Osobne wydanie 32-bitowe dla starszych Windows (7, 8.1 i nowsze). Wersja testowa: maszyny z Windows 7 tu nie ma.
   desktop-windows7:
-    needs: verify
+    needs: [verify, pad]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: paker-pad, path: desktop }
       - name: Build 32-bit app folder (Electron 22)
         working-directory: desktop
         run: |
@@ -124,6 +176,14 @@ jobs:
           if ($now.DisplayVersion -ne $env:VERSION) { throw "wrong version" }
           if ($root -ne "${env:ProgramFiles(x86)}\Gamepad Calibration by Paker") { throw "wrong folder: $root" }
           if (Test-Path (Join-Path $old 'Gamepad Calibration by Paker.exe')) { throw "64-bit copy left behind" }
+          # aktualizacja i odinstalowanie przy działającym padzie w tle
+          $pad = Join-Path $root 'PakerPad.exe'; $dir = "$env:APPDATA\Gamepad Calibration by Paker"; New-Item -ItemType Directory -Force $dir | Out-Null
+          "[pad]`r`nenabled=1`r`nautostart=1`r`n" | Set-Content "$dir\pad.ini" -Encoding unicode
+          Start-Process $pad -ArgumentList '--autostart','1' -Wait; Start-Process $pad -ArgumentList '--agent'; Start-Sleep 3
+          if (-not (Get-Process PakerPad -ErrorAction SilentlyContinue)) { throw "pad agent did not start" }
+          $p = Start-Process -FilePath ./GamepadCalibration-Windows7.exe -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "update failed" }
+          Start-Sleep 5; Write-Host "pad after update: $(@(Get-Process PakerPad -ErrorAction SilentlyContinue).Count)"
           $run = Start-Process -FilePath $exe -PassThru; Start-Sleep 12; $run.Refresh()
           if ($run.HasExited -or $run.MainWindowHandle -eq 0) { throw "program did not open a window" }
           Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($root) } | Stop-Process -Force; Start-Sleep 2
@@ -131,11 +191,12 @@ jobs:
           if ($un.ExitCode -ne 0) { throw "uninstall failed" }
           for ($i = 0; $i -lt 30 -and (Test-Path $root); $i++) { Start-Sleep 1 }
           if (Test-Path $key) { throw "uninstall registry key remains" }
+          if ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).PakerPad) { throw "autostart remains" }
           if (Test-Path $root) { Get-ChildItem $root -Recurse | Out-String; throw "files remain after uninstall" }
       - uses: actions/upload-artifact@v4
         with: { name: windows7, path: GamepadCalibration-Windows7.exe, if-no-files-found: error }
   publish:
-    needs: [verify, desktop-windows, desktop-windows7]
+    needs: [verify, pad, desktop-windows, desktop-windows7]
     if: needs.verify.outputs.release == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:

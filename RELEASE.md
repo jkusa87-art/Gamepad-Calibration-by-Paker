@@ -1,13 +1,21 @@
-## Gamepad Calibration by Paker 0.4.25
+## Gamepad Calibration by Paker 0.5.0
 
-- **Bateria pada PS4 i PS5.** Po połączeniu w zakładce „Zapis w padzie” widać poziom baterii i to, czy pad się ładuje. Przy słabej baterii program ostrzega przed kalibracją w padzie.
-- **„Skopiuj dane pada”** w zakładce „Podłączanie”. Gdy pad nie działa, jednym kliknięciem kopiujesz to, co widzi program, i wklejasz w „Prześlij uwagi”. Bez numeru seryjnego.
+**Nowa zakładka „Pad w Windowsie” (wersja testowa)**
 
-Odczyt baterii sprawdzono na danych testowych, nie na prawdziwym padzie. Pady Xbox i Nintendo nie pokazują jeszcze baterii.
+- **Pad jako mysz.** Lewy drążek rusza kursorem, prawy przewija, A i B klikają. Szybkość ustawiasz sam, możesz też użyć swojego profilu kalibracji. W grach na pełnym ekranie mysz się wstrzymuje.
+- **Skróty na padzie.** Przytrzymaj dwa przyciski, żeby włączyć mysz, otworzyć menu na ekranie albo zmienić głośność. Każdy skrót możesz zmienić.
+- **Budzenie komputera padem.** Jeden przełącznik zamiast szukania w Menedżerze urządzeń.
+- **Bateria** padów Xbox oraz padów Bluetooth, dla których Windows podaje poziom.
 
-- **PS4 and PS5 pad battery.** After connecting in the “Save to pad” tab you can see the battery level and whether the pad is charging. The app warns you before calibrating a pad with a low battery.
-- **“Copy pad data”** in the “Connecting” tab. If a pad does not work, one click copies what the app sees, ready to paste into “Send feedback”. No serial number.
+Sterowanie jest wyłączone, dopóki go nie włączysz. Obsługuje pady Xbox, DualShock 4 i DualSense. Sprawdzone na danych testowych i na Windows bez pada, jeszcze nie na prawdziwych padach.
 
-The battery reading was checked with test data, not on a real pad. Xbox and Nintendo pads do not show the battery yet.
+**New “Pad in Windows” tab (test version)**
+
+- **Pad as a mouse.** The left stick moves the cursor, the right one scrolls, A and B click. You set the speed and can use your calibration profile. The mouse pauses in full-screen games.
+- **Pad shortcuts.** Hold two buttons to turn on the mouse, open an on-screen menu or change the volume. Every shortcut can be changed.
+- **Wake the computer with a pad.** One switch instead of searching in Device Manager.
+- **Battery** of Xbox pads and of Bluetooth pads whose level Windows reports.
+
+Pad control stays off until you turn it on. It supports Xbox, DualShock 4 and DualSense pads. Checked with test data and on Windows without a pad, not yet on real pads.
 
 `GamepadCalibration-Windows.exe` – Windows 10 i 11 / Windows 10 and 11. `GamepadCalibration-Windows7.exe` – Windows 7, 8.1, 32-bit (wersja testowa / test version).

@@ -79,7 +79,8 @@ Darmowe narzędzie w przeglądarce do testu i kalibracji padów Xbox 360/One/Ser
 - test na żywo: drążki, triggery, przyciski, surowe osie, wibracje,
 - kreator: środek, szum (drift), pełny zakres, okrągłość, martwa strefa, zakres triggerów,
 - profil kalibracji: zapis w przeglądarce, eksport/import .json, gotowy kod JS,
-- 14 języków interfejsu (nowe komunikaty PL/EN), wygląd zgodny z rodziną Paker.
+- pad w Windowsie (program dla Windows): pad jako mysz, skróty na padzie, bateria, budzenie komputera; działa w tle jako mały `PakerPad.exe` (kod w `pad/`),
+- 14 języków interfejsu, wygląd zgodny z rodziną Paker.
 
 Kalibracja programowa zapisuje profil w aplikacji, nie zmienia ustawień systemu ani firmware. Istniejąca osobna zakładka WebHID dla wybranych modeli DualShock 4/DualSense może zmienić ustawienia sprzętowe po świadomej decyzji użytkownika. Nie używaj jej na klonach ani przy niestabilnym połączeniu.
 

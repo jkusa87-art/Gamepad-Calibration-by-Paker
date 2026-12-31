@@ -1,0 +1,10 @@
+'use strict';
+const assert = require('node:assert/strict'), { clean, toIni, fromIni } = require('../desktop/pad-cfg.js');
+const s = { cx: .01, cy: -.02, minx: -.98, maxx: 1, miny: -1, maxy: .97, dz: .08 };
+const v = { enabled: true, autostart: true, mouse: true, pause: false, speed: 8, scroll: 3, cMouse: 260, cMenu: 264, cUp: 4352, cDown: 8448, cal: { DS5: { L: s, R: s } }, txt: { up: 'Głośniej', open: 'Otwórz' } };
+assert.deepEqual(fromIni(toIni(v)), clean(v)); assert.equal(fromIni(toIni(v)).cal.DS5.L.cy, -.02);
+assert.deepEqual(clean(null), clean({})); assert.equal(clean({}).enabled, false); assert.equal(clean({}).cMenu, 0);
+assert.equal(clean({ cMenu: 8 }).cMenu, 0, 'jeden przycisk to nie skrót'); assert.equal(clean({ cMouse: 264, cMenu: 264 }).cMenu, 0, 'powtórzony skrót');
+assert.equal(clean({ speed: 99 }).speed, 5); assert.deepEqual(clean({ cal: { DS5: { L: { ...s, dz: NaN }, R: s }, XX: { L: s, R: s } } }).cal, {});
+assert(!toIni({ txt: { up: 'a\r\n[pad]\r\nenabled=1' } }).toString('utf16le').includes('\n[pad]\r\nenabled=1'));
+console.log('Pad settings tests passed');

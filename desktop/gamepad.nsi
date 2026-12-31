@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "Gamepad Calibration by Paker"
 !define EXE "Gamepad Calibration by Paker.exe"
 !ifndef VERSION
-  !define VERSION "0.4.25"
+  !define VERSION "0.5.0"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "dist\win-unpacked"
@@ -135,8 +135,8 @@ FunctionEnd
 
 LangString T_WELCOME ${LANG_POLISH} "Gamepad Calibration by Paker"
 LangString T_WELCOME ${LANG_ENGLISH} "Gamepad Calibration by Paker"
-LangString T_WELCOME_TEXT ${LANG_POLISH} "Darmowy program do testu i kalibracji padów z rodziny Paker – bez reklam, bez konta i bez śledzenia.$\r$\n$\r$\nXbox, PS3, PS4, PS5, Switch: drift, martwa strefa, zakres drążków, triggery i wibracje.$\r$\n$\r$\nKliknij Dalej, aby kontynuować."
-LangString T_WELCOME_TEXT ${LANG_ENGLISH} "A free gamepad test and calibration tool from the Paker family – no ads, no account and no tracking.$\r$\n$\r$\nXbox, PS3, PS4, PS5, Switch: drift, deadzone, stick range, triggers and rumble.$\r$\n$\r$\nClick Next to continue."
+LangString T_WELCOME_TEXT ${LANG_POLISH} "Darmowy program do testu i kalibracji padów z rodziny Paker.$\r$\n$\r$\nXbox, PS3, PS4, PS5, Switch: drift, martwa strefa, zakres drążków, triggery i wibracje.$\r$\n$\r$\nKliknij Dalej, aby kontynuować."
+LangString T_WELCOME_TEXT ${LANG_ENGLISH} "A free gamepad test and calibration tool from the Paker family.$\r$\n$\r$\nXbox, PS3, PS4, PS5, Switch: drift, deadzone, stick range, triggers and rumble.$\r$\n$\r$\nClick Next to continue."
 LangString T_FINISH ${LANG_POLISH} "Gotowe"
 LangString T_FINISH ${LANG_ENGLISH} "Done"
 LangString T_FINISH_TEXT ${LANG_POLISH} "Gamepad Calibration by Paker jest zainstalowany.$\r$\n$\r$\nProgram niczego nie wysyła z Twojego komputera."
@@ -236,9 +236,12 @@ Function RunApp
   Exec '"$INSTDIR\${EXE}"'
 FunctionEnd
 
+Var PadDziala
 Section "Program" SecMain
   SectionIn RO
   SetShellVarContext all
+  FindWindow $PadDziala "PakerPadDesk" ; pad w tle: po aktualizacji ma wrócić
+  nsExec::Exec 'taskkill /im PakerPad.exe /f'
   nsExec::Exec 'taskkill /im "${EXE}" /f'
   Sleep 400
   ; folder instalacji zawsze kończy się na „Gamepad Calibration by Paker” – odinstalowanie nie usunie cudzych plików
@@ -272,6 +275,9 @@ Section "Program" SecMain
 SectionEnd
 
 Function .onInstSuccess
+  ${If} $PadDziala != 0 ; przez Eksploratora, żeby pad w tle nie dostał uprawnień administratora
+    Exec '"$WINDIR\explorer.exe" "$INSTDIR\PakerPad.exe"'
+  ${EndIf}
   ${GetParameters} $R0
   ClearErrors
   ${GetOptions} $R0 "/RUN" $R1
@@ -308,10 +314,12 @@ FunctionEnd
 
 Section "Uninstall"
   SetShellVarContext all
+  nsExec::Exec 'taskkill /im PakerPad.exe /f'
   nsExec::Exec 'taskkill /im "${EXE}" /f'
   Sleep 300
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\${EXE}"
   DeleteRegKey HKLM "Software\Paker\Gamepad"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "PakerPad"
   !insertmacro PakerUsunSkroty "$INSTDIR\${EXE}" all
   Delete "$SMPROGRAMS\Gamepad Calibration by Paker.lnk"
   !include "uninstall-files.nsh"
