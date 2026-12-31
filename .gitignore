@@ -1,1 +1,4 @@
 desktop/dist-win7/
+desktop/PakerPad.exe
+*.obj
+*.res

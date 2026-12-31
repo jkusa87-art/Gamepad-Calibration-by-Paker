@@ -16,6 +16,12 @@ require('../desktop/main.js');
   await js(`(() => { const pad = { index: 0, id: 'Pad testowy (Vendor: 045e Product: 028e)', mapping: 'standard', connected: true, timestamp: 1, axes: [0.5, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === 6, touched: i === 6, value: i === 6 ? 0.75 : 0 })) };
     Object.defineProperty(navigator, 'getGamepads', { value: () => { pad.timestamp = performance.now(); return [pad, null, null, null]; } }); const e = new Event('gamepadconnected'); e.gamepad = pad; window.dispatchEvent(e); })()`);
   await until("document.querySelector('#vLT').textContent.replace(',', '.').startsWith('0.75')", 'okno nie pokazuje wciśniętego triggera', 20);
+  assert.equal(await js("typeof pakerPad.call"), 'function');
+  if (process.platform === 'win32' && fs.existsSync(path.join(__dirname, '../desktop/PakerPad.exe'))) {  // ustawienia → program w tle → stan
+    await until("!document.querySelector('#dkApp').hidden", 'zakładka pada', 20);
+    const save = (on) => js(`pakerPad.call('save', { ...DK.cfg, enabled: ${on}, autostart: false, mouse: true, txt: dkTexts() }).then((r) => r.ok)`), agent = () => js("pakerPad.call('status').then((s) => s.agent)");
+    assert.equal(await save(true), true); await wait(3000); assert.equal(await agent(), true, 'pad w tle'); assert.equal(await save(false), true); await wait(1500); assert.equal(await agent(), false, 'pad wyłączony');
+  } else assert.equal(await js("pakerPad.call('load')"), null);
   if (process.env.OBRAZ) fs.writeFileSync(process.env.OBRAZ, (await w.webContents.capturePage()).toPNG());
   assert.deepEqual(errs, []); console.log('Wydanie dla starszych Windows: OK'); app.exit(0);
 })().catch((e) => { console.error(e, errs); process.exit(1); });

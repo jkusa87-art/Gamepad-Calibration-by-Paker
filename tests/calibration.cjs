@@ -26,5 +26,6 @@ assert.deepEqual(C.battery('DS4',1,rep(63,29,0x11)),{level:15,charging:true,full
 assert.deepEqual(C.battery('DS4',1,rep(63,29,0x1b)),{level:100,charging:false,full:true});
 assert.equal(C.battery('DS4',1,rep(63,29,0x1e)),null);
 assert.deepEqual(C.battery('DS4',0x11,rep(77,31,0x05)),{level:55,charging:false,full:false});
+assert.equal(C.battery('DS5',1,rep(77,0,5)),null);
 assert.equal(C.battery('XX',1,rep(63,29,5)),null);
 console.log('Calibration tests passed');

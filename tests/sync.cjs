@@ -7,9 +7,9 @@ for(const f of ['calibration.js','i18n.js','paker-ads.js','paker-theme.js'])asse
 for(const f of [web,desktop])for(const m of f.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
 assert(web.includes("const APP_VERSION='"+require('../desktop/package.json').version+"';"),'APP_VERSION');
 const handlers={},deleted=[];
-const ctx={self:{registration:{scope:'https://example.test/gcp/'},addEventListener:(e,fn)=>handlers[e]=fn},URL,Response,caches:{keys:async()=>['gcp-v16','gcp-v17','other-app'],delete:async k=>deleted.push(k),open:async()=>({addAll:async files=>assert(files.includes('calibration.js')),match:async()=>null})},fetch:async()=>{throw Error('offline')}};
+const ctx={self:{registration:{scope:'https://example.test/gcp/'},addEventListener:(e,fn)=>handlers[e]=fn},URL,Response,caches:{keys:async()=>['gcp-v17','gcp-v18','other-app'],delete:async k=>deleted.push(k),open:async()=>({addAll:async files=>assert(files.includes('calibration.js')),match:async()=>null})},fetch:async()=>{throw Error('offline')}};
 vm.runInNewContext(fs.readFileSync('sw.js','utf8'),ctx);
-(async()=>{let p;handlers.install({waitUntil:x=>p=x});await p;handlers.activate({waitUntil:x=>p=x});await p;assert.deepEqual(deleted,['gcp-v16']);
+(async()=>{let p;handlers.install({waitUntil:x=>p=x});await p;handlers.activate({waitUntil:x=>p=x});await p;assert.deepEqual(deleted,['gcp-v17']);
 let called=false;handlers.fetch({request:{method:'GET',url:'https://elsewhere.test/index.html'},respondWith:()=>called=true});assert(!called);
 handlers.fetch({request:{method:'POST',url:'https://example.test/gcp/index.html'},respondWith:()=>called=true});assert(!called);
 console.log('Web/desktop synchronization, syntax and cache isolation passed')})().catch(e=>{console.error(e);process.exitCode=1});

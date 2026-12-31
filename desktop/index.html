@@ -145,7 +145,9 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
 /* telefon: zakładki bez pasków przewijania, kafelki po dwa w rzędzie */
 .tabs{overflow-y:hidden;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
 @media(max-width:560px){.tiles{grid-template-columns:1fr 1fr}.tiles .tile:last-child{grid-column:1/-1}.tabs button{padding:10px 12px;font-size:15px}}
-#hwBatRow[hidden],#padCopyMsg[hidden]{display:none}
+.dkset{display:flex;flex-direction:column;gap:12px;margin:14px 0}.dkset label{display:flex;gap:10px;align-items:center}.dkset input[type=range]{flex:1;min-width:120px;accent-color:var(--brand)}
+.dkkey{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.dkkey b{font-size:14px}@media(max-width:560px){.dkkey{grid-template-columns:1fr auto}}
+#dkMsg[hidden],#dkApp[hidden],#dkWeb[hidden],#tBatT[hidden],#hwBatRow[hidden],#padCopyMsg[hidden]{display:none}
 </style>
 <script src="paker-theme.js" data-pomoc="gamepad-calibration"></script>
 <script src="i18n.js"></script>
@@ -180,12 +182,14 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
   <div class="tile"><small data-t="tPoll">Odświeżanie</small><b id="tPoll">–</b></div>
   <div class="tile"><small data-t="tTime">Czas połączenia</small><b id="tTime">–</b></div>
   <div class="tile"><small data-t="tProf">Profil</small><b id="tProf">–</b></div>
+  <div class="tile" id="tBatT" hidden><small data-t="bat">Bateria</small><b id="tBat">–</b></div>
 </div>
 
 <div role="tablist" class="tabs" id="tabs">
   <button role="tab" data-tab="test" aria-selected="true" data-t="tbTest">Test na żywo</button>
   <button role="tab" data-tab="cal" aria-selected="false" data-t="tbCal">Kalibracja</button>
   <button role="tab" data-tab="hw" aria-selected="false" data-t="tbHw">Zapis w padzie (PS4/PS5)</button>
+  <button role="tab" data-tab="desk" aria-selected="false" data-t="tbDesk">Pad w Windowsie</button>
   <button role="tab" data-tab="prof" aria-selected="false" data-t="tbProf">Profil i eksport</button>
   <button role="tab" data-tab="help" aria-selected="false" data-t="tbHelp">Podłączanie</button>
 </div>
@@ -279,6 +283,32 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
       <div class="info" style="margin:0"><b class="k" data-t="hwOrder">Kolejność</b><span data-t="hwOrderTxt"></span></div>
     </div>
   </div>
+</div>
+
+<!-- PAD W WINDOWSIE -->
+<div class="panel" id="p-desk" hidden>
+  <div class="msg" id="dkWeb"><span data-t="dkWeb">Ta część działa w programie dla Windows, w przeglądarce nie jest dostępna.</span> <a href="https://github.com/jkusa87-art/Gamepad-Calibration-by-Paker/releases/latest" target="_blank" rel="noopener">GamepadCalibration-Windows.exe</a></div>
+  <div id="dkApp" hidden>
+  <div class="msg" id="dkMsg" role="status" aria-live="polite" hidden style="margin-bottom:16px"></div>
+  <div class="cols">
+    <div class="card"><h3 data-t="dkT">Sterowanie komputerem padem</h3>
+      <p class="lead" style="margin-top:0" data-t="dkL"></p>
+      <div class="dkset">
+        <label><input type="checkbox" id="dk-enabled"> <b data-t="dkOn"></b></label>
+        <label><input type="checkbox" id="dk-mouse"> <span data-t="dkMouse"></span></label>
+        <label><input type="checkbox" id="dk-pause"> <span data-t="dkPause"></span></label>
+        <label><input type="checkbox" id="dk-autostart"> <span data-t="dkAuto"></span></label>
+        <label><span data-t="dkSpeed"></span><input type="range" id="dk-speed" min="1" max="10" step="1"><b id="dkv-speed">5</b></label>
+        <label><span data-t="dkScroll"></span><input type="range" id="dk-scroll" min="1" max="10" step="1"><b id="dkv-scroll">5</b></label>
+      </div>
+      <div class="row"><button class="btn" id="dkProf" data-t="dkProf"></button></div>
+      <p class="lead" style="margin:0;font-size:13px" data-t="dkNote"></p>
+    </div>
+    <div class="card"><h3><span data-t="dkKeysT"></span><button class="btn sm" id="dkSug" data-t="dkSug"></button></h3>
+      <p class="lead" style="margin-top:0" data-t="dkKeysL"></p><div id="dkKeys"></div></div>
+    <div class="card"><h3 data-t="dkHowT"></h3><div class="stat" id="dkHow"></div></div>
+    <div class="card"><h3 data-t="dkWakeT"></h3><p class="lead" style="margin-top:0" data-t="dkWakeL"></p><div class="dkset" id="dkWake"></div></div>
+  </div></div>
 </div>
 
 <!-- PROFIL -->
@@ -524,9 +554,10 @@ Object.assign(T.en,{pOther:'Other',tConn:'Connection',tPad:'Pad',tPoll:'Refresh 
  hP_oth:'8BitDo, Logitech, Steam Controller and others: usually work right away over USB or a 2.4 GHz adapter. Pick XInput mode if the pad has a switch.'});
 
 // zakładki
-function openTab(n){document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===n));document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='p-'+n);try{history.replaceState(null,'','#'+n)}catch(e){}}
+const PAGE_TITLE=document.title;
+function openTab(n){if(window.pakerPad)document.title=n==='desk'?'Pad by Paker':PAGE_TITLE;document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===n));document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!=='p-'+n);try{history.replaceState(null,'','#'+n)}catch(e){}}
 document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.onclick=()=>openTab(b.dataset.tab));
-if(['test','cal','hw','prof','help'].includes(location.hash.slice(1)))openTab(location.hash.slice(1));
+if(['test','cal','hw','desk','prof','help'].includes(location.hash.slice(1)))openTab(location.hash.slice(1));
 
 // platformy
 const PLAT={ps:{n:'PlayStation',caps:[1,1,1,1]},xbox:{n:'Xbox',caps:[1,1,0,1]},nin:{n:'Nintendo Switch',caps:[1,1,0,1]},oth:{n:'',caps:[1,1,0,1]}};
@@ -535,7 +566,7 @@ function platOf(g){const s=typeOf(g);return /PlayStation/.test(s)?'ps':/Xbox/.te
 function renderPlat(){document.querySelectorAll('#plat [data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===plat));
  const g=cur(),dp=g?platOf(g):null;document.querySelectorAll('#plat [data-p]').forEach(b=>b.classList.toggle('det',b.dataset.p===dp));
  $('#helpTitle').textContent=plat==='oth'?t('pOther'):PLAT[plat].n;const c=PLAT[plat].caps,ks=['capTest','capSoft','capHw','capVib'];
- $('#caps').innerHTML=ks.map((k,i)=>`<span class="cap ${c[i]?'y':'n'}">${t(k)}</span>`).join('');
+ if(ready)dkRender();$('#caps').innerHTML=ks.map((k,i)=>`<span class="cap ${c[i]?'y':'n'}">${t(k)}</span>`).join('');
  $('#helpHow').innerHTML='<li>'+t('hP_'+plat)+'</li>';
  const ps=plat==='ps'||(g&&platOf(g)==='ps');['fb0','fb1','fb2','fb3'].forEach((id,i)=>{$('#'+id).textContent=(plat==='ps'?['✕','○','□','△']:['A','B','X','Y'])[i]})}
 document.querySelectorAll('#plat [data-p]').forEach(b=>b.onclick=()=>{plat=b.dataset.p;platAuto=false;renderPlat()});
@@ -721,9 +752,49 @@ function padData(){const a=pads(),g=cur(),n=v=>+(+v).toFixed(3),o=[`Gamepad Cali
   `axes now: ${p.axes.map(n).join(', ')}`,`buttons now: ${p.buttons.map((b,i)=>b.pressed||b.value?i+'='+n(b.value):'').filter(Boolean).join(', ')||'-'}`);
   if(C.identity(p)===SEEN.id)o.push(`axes range: ${SEEN.ax.map((r,i)=>i+': '+n(r[0])+'..'+n(r[1])).join(', ')}`,`buttons seen: ${[...SEEN.b].sort((x,y)=>x-y).join(', ')||'-'}`,`buttons max: ${SEEN.bv.map((v,i)=>v?i+'='+n(v):'').filter(Boolean).join(', ')||'-'}`,`refresh: ${pollHz?pollHz+' Hz':'-'}`)}
  if(HW.d)o.push('',`HID: ${HW.m} 054C:${h4(HW.d.productId)}  battery: ${BAT.v?BAT.v.level+'%'+(BAT.v.charging?' charging':BAT.v.full?' full':''):'-'}`);
+ if(DK.st)o.push('',`Windows: ${JSON.stringify(DK.st)}`);
  return o.join('\n')}
 $('#padCopy').onclick=()=>{const ok=copyText(padData()),m=$('#padCopyMsg');m.hidden=false;m.textContent=ok?X('Dane skopiowane. Wklej je w polu opisu w „Prześlij uwagi”.','Data copied. Paste it into the description field in “Send feedback”.'):X('Nie udało się skopiować danych.','Could not copy the data.')};
-const APP_VERSION='0.4.25';
+Object.assign(T.pl,{tbDesk:'Pad w Windowsie',dkWeb:'Ta część działa w programie dla Windows, w przeglądarce nie jest dostępna.',dkT:'Sterowanie komputerem padem',dkL:'Pad rusza kursorem i klika, a skróty otwierają menu i zmieniają głośność. Działa w tle, także po zamknięciu tego okna.',dkOn:'Włącz sterowanie padem',dkMouse:'Mysz działa od razu po starcie',dkPause:'Wstrzymaj mysz w grach na pełnym ekranie',dkAuto:'Uruchamiaj razem z Windows',dkSpeed:'Szybkość kursora',dkScroll:'Szybkość przewijania',dkProf:'Użyj mojego profilu kalibracji',dkNote:'Obsługuje pady Xbox, DualShock 4 i DualSense. W innych zakładkach tego programu mysz jest wstrzymana, żeby nie przeszkadzała w kalibracji. W oknach uruchomionych jako administrator Windows nie pozwala sterować padem.',dkKeysT:'Skróty na padzie',dkKeysL:'Przytrzymaj razem co najmniej dwa przyciski przez pół sekundy.',dkSug:'Ustaw proponowane',dkHowT:'Co robi pad jako mysz',dkWakeT:'Budzenie komputera padem',dkWakeL:'Pozwól odbiornikowi pada obudzić uśpiony komputer. Windows zapyta o zgodę administratora. Nie każdy pad i komputer to potrafi.'});
+Object.assign(T.en,{tbDesk:'Pad in Windows',dkWeb:'This part works in the Windows program and is not available in the browser.',dkT:'Control the computer with a pad',dkL:'The pad moves the cursor and clicks, and shortcuts open a menu and change the volume. It works in the background, even after you close this window.',dkOn:'Turn on pad control',dkMouse:'Mouse works right after start',dkPause:'Pause the mouse in full-screen games',dkAuto:'Start with Windows',dkSpeed:'Cursor speed',dkScroll:'Scroll speed',dkProf:'Use my calibration profile',dkNote:'Supports Xbox, DualShock 4 and DualSense pads. In the other tabs of this program the mouse is paused so that it does not disturb calibration. Windows does not allow pad control in windows run as administrator.',dkKeysT:'Pad shortcuts',dkKeysL:'Hold at least two buttons together for half a second.',dkSug:'Use suggested',dkHowT:'What the pad does as a mouse',dkWakeT:'Wake the computer with a pad',dkWakeL:'Let the pad’s receiver wake a sleeping computer. Windows will ask for administrator permission. Not every pad and computer can do it.'});
+// ---- pad w Windowsie: ustawienia dla programu w tle (tylko wydanie dla Windows) ----
+const DKS={cMouse:1<<8|1<<2,cMenu:1<<8|1<<3,cUp:1<<8|1<<12,cDown:1<<8|1<<13},DK={cfg:null,st:null,cap:null,busy:false};
+const DKK=[['cMouse',()=>X('Mysz: włącz / wyłącz','Mouse: on / off')],['cMenu',()=>X('Menu na ekranie','On-screen menu')],['cUp',()=>X('Głośniej','Volume up')],['cDown',()=>X('Ciszej','Volume down')]];
+const dkName=i=>plat==='ps'?(['✕','○','□','△','L1','R1','L2','R2','Share','Options'][i]||BN[i]||'B'+i):(BN[i]||'B'+i);
+const dkCombo=m=>{const a=[];for(const i of [8,9,16,0,1,2,3,4,5,6,7,10,11,12,13,14,15])if(m&(1<<i))a.push(dkName(i));return a.join(' + ')||'–'};
+const dkSay=(s,ms)=>{const e=$('#dkMsg');clearTimeout(DK.t);e.hidden=!s;e.textContent=s||'';if(s&&ms)DK.t=setTimeout(()=>e.hidden=true,ms)};
+const dkTexts=()=>Object.fromEntries(Object.entries({up:X('Głośniej','Volume up'),down:X('Ciszej','Volume down'),mute:X('Wycisz','Mute'),mouse:X('Pad jako mysz','Pad as mouse'),tasks:X('Przełącz okno','Switch window'),desktop:X('Pokaż pulpit','Show desktop'),keyboard:X('Klawiatura ekranowa','On-screen keyboard'),on:X('wł.','on'),off:X('wył.','off'),exit:X('Zakończ','Exit'),open:X('Otwórz Kalibrację pada','Open Gamepad Calibration')}).map(([k,v])=>[k,tr14(v)]));
+function dkRender(){const c=DK.cfg;if(!c)return;for(const k of['enabled','mouse','pause','autostart'])$('#dk-'+k).checked=c[k];for(const k of['speed','scroll']){$('#dk-'+k).value=c[k];$('#dkv-'+k).textContent=c[k]}
+ $('#dkKeys').replaceChildren(...DKK.map(([k,n])=>{const d=document.createElement('div');d.className='dkkey';const s=document.createElement('span'),b=document.createElement('b'),set=document.createElement('button'),off=document.createElement('button');
+  s.textContent=n();b.textContent=DK.cap?.k===k?'…':dkCombo(c[k]);set.className=off.className='btn sm';set.textContent=X('Ustaw','Set');off.textContent=X('Wyłącz','Turn off');off.disabled=!c[k];set.onclick=()=>dkCapture(k);off.onclick=()=>{DK.cap=null;c[k]=0;dkSave()};d.append(s,b,set,off);return d}));
+ const ps=plat==='ps',n=i=>dkName(i);$('#dkHow').replaceChildren(...[[X('Lewy drążek','Left stick'),X('Kursor','Cursor')],[X('Prawy drążek','Right stick'),X('Przewijanie','Scrolling')],[n(0),X('Lewy przycisk myszy','Left mouse button')],[n(1),X('Prawy przycisk myszy','Right mouse button')],[n(2)+' / '+n(3),'Enter / Esc'],[n(4)+' / '+n(5),X('Wstecz / dalej','Back / forward')],[n(6),X('Wolniejszy kursor','Slower cursor')],[X('Krzyżak','D-pad'),X('Strzałki','Arrow keys')],['R3',X('Klawiatura ekranowa','On-screen keyboard')]].flatMap(([a,b])=>{const s=document.createElement('span'),v=document.createElement('b');s.textContent=a;v.textContent=b;return[s,v]}))}
+async function dkSave(msg){if(!DK.cfg)return;const v={...DK.cfg,txt:dkTexts()};dkRender();try{const r=await pakerPad.call('save',v);if(!r)throw 0;DK.cfg=r.cfg;dkRender();dkSay(r.ok?(msg||X('Zapisano.','Saved.')):X('Nie udało się zapisać ustawień.','Could not save the settings.'),r.ok?2500:0)}catch(e){dkSay(X('Nie udało się zapisać ustawień.','Could not save the settings.'))}}
+function dkCapture(k){if(!cur()){dkSay(t('nopadmsg'),4000);return}DK.cap={k,m:0,t:Date.now()};dkRender();dkSay(X('Przytrzymaj wybrane przyciski na padzie i puść.','Hold the chosen buttons on the pad and release.'))}
+function dkCapStep(){const c=DK.cap;if(!c)return;const g=cur();if(!g||Date.now()-c.t>15000){DK.cap=null;dkSay('');dkRender();return}
+ let m=0;g.buttons.forEach((b,i)=>{if(i<17&&(b.pressed||b.value>.5))m|=1<<i});if(m){c.m|=m;return}if(!c.m)return;DK.cap=null;
+ if(!(c.m&(c.m-1))){dkRender();dkSay(X('Wybierz co najmniej dwa przyciski.','Choose at least two buttons.'),4000);return}
+ if(DKK.some(([k])=>k!==c.k&&DK.cfg[k]===c.m)){dkRender();dkSay(X('Ten skrót jest już zajęty.','This shortcut is already in use.'),4000);return}DK.cfg[c.k]=c.m;dkSave()}
+const dkKind=g=>/xinput|045e|xbox/i.test(g.id)?'XI':/05c4|09cc/i.test(g.id)?'DS4':/0ce6|0df2/i.test(g.id)?'DS5':null;
+async function dkWakeLoad(){const e=$('#dkWake');let a=[];try{a=await pakerPad.call('wakeList')||[]}catch(x){}
+ if(!a.length){e.textContent=X('Nie znaleziono odbiornika ani pada, któremu Windows pozwala budzić komputer.','No receiver or pad that Windows allows to wake the computer was found.');return}
+ e.replaceChildren(...a.map(w=>{const l=document.createElement('label'),i=document.createElement('input'),s=document.createElement('span');i.type='checkbox';i.checked=w.on;s.textContent=w.name;s.setAttribute('data-notr','');
+  i.onchange=async()=>{i.disabled=true;let r=-1;try{r=await pakerPad.call('wakeSet',{name:w.name,on:i.checked})}catch(x){}dkSay(r===0?X('Zapisano.','Saved.'):X('Nie udało się zmienić tego ustawienia.','Could not change this setting.'),4000);dkWakeLoad()};l.append(i,s);return l}))}
+// bateria: Sony po USB z WebHID, reszta z Windows (Bluetooth w procentach, XInput w czterech stopniach)
+function batNow(g){if(!g)return null;const k=dkKind(g),s=DK.st;if(HW.d&&BAT.v&&HW.m===k)return[BAT.v.level+'%',BAT.v.level<=20];if(!s)return null;
+ const m=g.id.match(/Vendor:\s*(\w+)\s*Product:\s*(\w+)/i),bt=k==='XI'?s.bt.filter(b=>b.vid===0x45e):m?s.bt.filter(b=>b.vid===parseInt(m[1],16)&&b.pid===parseInt(m[2],16)):[];
+ if(bt.length===1&&(k!=='XI'||s.xi.length===1))return[bt[0].pct+'%',bt[0].pct<=20];
+ if(k!=='XI')return null;const x=s.xi[pads().filter(p=>dkKind(p)==='XI').findIndex(p=>p.index===g.index)];if(!x)return null;
+ if(x.type===1)return[X('kabel','cable'),false];if(x.type!==2&&x.type!==3)return null;return[[X('pusta','empty'),X('niska','low'),X('średnia','medium'),X('pełna','full')][x.level]||'–',x.level<2]}
+function batTile(){const v=batNow(cur()),e=$('#tBat');$('#tBatT').hidden=!v;if(v){e.textContent=v[0];e.className=v[1]?'bad':'ok'}}
+setInterval(()=>{if(!document.hidden)batTile()},1000);
+if(window.pakerPad)(async()=>{let r=null;try{r=await pakerPad.call('load')}catch(e){}if(!r)return;DK.cfg=r.cfg;DK.st=r.status;$('#dkWeb').hidden=true;$('#dkApp').hidden=false;dkRender();
+ for(const k of['enabled','mouse','pause','autostart'])$('#dk-'+k).onchange=e=>{DK.cfg[k]=e.target.checked;if(k==='enabled'&&DK.cfg.enabled&&!DKK.some(([c])=>DK.cfg[c]))Object.assign(DK.cfg,DKS);dkSave()};
+ for(const k of['speed','scroll']){$('#dk-'+k).oninput=e=>$('#dkv-'+k).textContent=e.target.value;$('#dk-'+k).onchange=e=>{DK.cfg[k]=+e.target.value;dkSave()}}
+ $('#dkSug').onclick=()=>{Object.assign(DK.cfg,DKS);DK.cap=null;dkSave()};
+ $('#dkProf').onclick=()=>{const g=cur(),k=g&&dkKind(g);if(!k||!prof||!prof.L){dkSay(X('Najpierw podłącz i skalibruj pad Xbox, DualShock 4 albo DualSense.','First connect and calibrate an Xbox, DualShock 4 or DualSense pad.'),5000);return}DK.cfg.cal={...DK.cfg.cal,[k]:{L:strip(prof.L),R:strip(prof.R)}};dkSave(X('Pad w Windowsie używa teraz Twojego profilu kalibracji.','The pad in Windows now uses your calibration profile.'))};
+ document.querySelector('[data-tab=desk]').addEventListener('click',dkWakeLoad);if(!$('#p-desk').hidden)dkWakeLoad();setInterval(dkCapStep,40);
+ setInterval(async()=>{if(document.hidden)return;try{DK.st=await pakerPad.call('status')||DK.st}catch(e){}},20000);addEventListener('gamepadconnected',async()=>{try{DK.st=await pakerPad.call('status')||DK.st}catch(e){}})})();
+const APP_VERSION='0.5.0';
 function openFeedback(){const p=/Electron/.test(navigator.userAgent)?'Windows':'Web';window.open('https://pakersoft.com/feedback/index.html#app=gamepad-calibration&version='+APP_VERSION+'&platform='+p+'&lang='+((window.PakerI18n?PakerI18n.lang:L)==='pl'?'pl':'en'),'_blank','noopener')}
 $('#fbBtn').onclick=openFeedback;
 
