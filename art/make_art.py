@@ -5,7 +5,7 @@ import os
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-BG, ORANGE = (247, 245, 242), (240, 138, 36)
+BG, ORANGE = (247, 245, 242), (249, 115, 22)
 
 
 def keyframes():

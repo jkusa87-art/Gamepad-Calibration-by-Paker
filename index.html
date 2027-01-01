@@ -11,21 +11,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gamepad Calibration by Paker – kalibracja i test padów Xbox, PlayStation, Switch</title>
 <meta name="description" content="Darmowe narzędzie w przeglądarce: test i kalibracja padów Xbox 360/One/Series, PS3, PS4, PS5, Switch Pro i innych. Drift, martwa strefa, zakres drążków, triggery, wibracje, profil do eksportu.">
-<meta name="theme-color" content="#f08a24">
+<meta name="theme-color" content="#f97316">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon.png" type="image/png">
 <style>
 /* VOICE: warsztatowy, rzeczowy – narzędzie serwisanta
    IDEA: karta kontrolna pada – kroki odhaczane po kolei, wynik jako liczby i wykres
-   COLOUR/TYPE: wspólny wygląd rodziny Paker: kremowe tło, pomarańcz #f08a24, czcionka systemowa */
-:root{color-scheme:light dark;--bg:light-dark(#f7f5f2,#17171a);--panel:light-dark(#fff,#222226);--ink:light-dark(#1d1d1f,#f2f2f4);--mute:light-dark(#5d5d63,#a6a6ad);--line:light-dark(#e6e2dc,#34343a);--brand:light-dark(#f08a24,#f39a3f);--brand-ink:light-dark(#a85a0b,#f6a95a);--soft:light-dark(#fbfaf8,#1d1d20);--acc:light-dark(#c8371e,#ff7a63);--ok:light-dark(#2f6b3a,#7fc28b);--warn:light-dark(#9a5b00,#e9b15c)}
+   COLOUR/TYPE: wspólny wygląd rodziny Paker: jasne lub granatowe tło, pomarańcz #f97316, czcionka systemowa */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fa,#0b101b);--panel:light-dark(#ffffff,#141b2a);--ink:light-dark(#101828,#f3f6fb);--mute:light-dark(#4b5870,#b3bfd3);--line:light-dark(#e1e6ee,#263147);--brand:#f97316;--brand-ink:light-dark(#9a3412,#fdba74);--soft:light-dark(#eef1f7,#1f283a);--acc:#f97316;--ok:light-dark(#2f6b3a,#7fc28b);--warn:light-dark(#9a5b00,#e9b15c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
 h2{font-size:clamp(24px,3vw,32px);font-weight:800}
 h3{font-size:17px;font-weight:800;margin-bottom:8px}
-a{color:light-dark(#b85f0c,#f6a95a)}
+a{color:var(--brand-ink)}
 code,.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px;overflow-wrap:anywhere}
 button,select,input,textarea{font:inherit;font-size:16px}
 .btn{min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-weight:600}
@@ -75,7 +75,7 @@ canvas{width:100%;height:auto;aspect-ratio:1;border-radius:12px;background:var(-
 .btns span.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .stat{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:14px}
 .stat b{font-family:ui-monospace,Consolas,monospace;text-align:right}
-.stat .bad{color:var(--acc)}.stat .good{color:var(--ok)}
+.stat .bad{color:var(--brand-ink)}.stat .good{color:var(--ok)}
 .big{font-size:28px;font-weight:800}
 .msg{padding:12px 14px;border-radius:10px;border:2px solid var(--brand);background:light-dark(#fdf0e2,#3a2a18);margin:12px 0}
 textarea{width:100%;min-height:150px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:10px;font:13px/1.4 ui-monospace,Consolas,monospace}
@@ -94,7 +94,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
 .plat{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0 14px}
 .plat button{display:flex;gap:10px;align-items:center;justify-content:center;min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 1px 0 rgba(0,0,0,.03)}
 .plat button svg{width:26px;height:26px;fill:currentColor}
-.plat button[aria-pressed=true]{border-color:var(--brand);box-shadow:0 0 0 3px light-dark(rgba(240,138,36,.18),rgba(243,154,63,.25));color:var(--brand-ink)}
+.plat button[aria-pressed=true]{border-color:var(--brand);box-shadow:0 0 0 3px light-dark(rgba(249,115,22,.18),rgba(249,115,22,.25));color:var(--brand-ink)}
 .plat button.det::after{content:"";width:9px;height:9px;border-radius:50%;background:#4cc35f}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
@@ -140,7 +140,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
 .logbox{max-height:230px;overflow:auto;font:13px/1.5 ui-monospace,Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:60px}
 .logbox div{padding:1px 0;border-bottom:1px dashed var(--line)}.logbox div:last-child{border:0}.logbox i{font-style:normal;color:var(--mute);margin-right:8px}
 .score{display:flex;align-items:center;gap:14px;margin-bottom:10px}.score b{font-size:40px;line-height:1;font-weight:800}
-.score.good b{color:var(--ok)}.score.mid b{color:var(--warn)}.score.bad b{color:var(--acc)}
+.score.good b{color:var(--ok)}.score.mid b{color:var(--warn)}.score.bad b{color:var(--brand-ink)}
 #rep ul{margin:8px 0 0;padding-left:20px}#rep li{margin:4px 0}
 /* telefon: zakładki bez pasków przewijania, kafelki po dwa w rzędzie */
 .tabs{overflow-y:hidden;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
@@ -197,7 +197,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
 <main>
 <!-- TEST -->
 <div class="panel" id="p-test">
-  <div id="driftBar" hidden style="margin:0 0 14px;padding:12px 16px;border:1px solid #f08a24;border-radius:12px;background:rgba(240,138,36,.1);font-size:14px"></div>
+  <div id="driftBar" hidden style="margin:0 0 14px;padding:12px 16px;border:1px solid #f97316;border-radius:12px;background:rgba(249,115,22,.1);font-size:14px"></div>
   <div class="cols">
     <div class="card"><h3><span data-t="ctl">Pad na żywo</span><span class="pills" style="margin:0"><button class="btn sm" id="rumble" data-t="rumble">Test wibracji</button></span></h3>
       <svg class="pad" viewBox="0 0 520 330" role="img" aria-label="Pad">
@@ -224,7 +224,7 @@ body{background:var(--bg) radial-gradient(1200px 500px at 50% -120px,light-dark(
       <div class="card"><h3><span data-t="sticks">Drążki</span><span style="display:inline-flex;gap:6px"><button class="btn sm" id="zoomBtn" aria-pressed="false">Zoom ×10</button><button class="btn sm" id="trClr" data-t="clearTr">Wyczyść ślad</button></span></h3>
         <div class="trails"><div><div class="lbl"><span data-t="ls">Lewy drążek</span></div><canvas id="cvL" width="360" height="360"></canvas><div class="stat" id="stL"></div></div>
         <div><div class="lbl"><span data-t="rs">Prawy drążek</span></div><canvas id="cvR" width="360" height="360"></canvas><div class="stat" id="stR"></div></div></div>
-        <div class="legend"><span><i style="background:#4cc35f"></i><span data-t="lgRaw">surowa wartość</span></span><span><i style="background:#f08a24"></i><span data-t="lgCal">po profilu</span></span><span><i style="background:rgba(240,138,36,.5)"></i><span data-t="lgTr">ślad ruchu</span></span></div>
+        <div class="legend"><span><i style="background:#4cc35f"></i><span data-t="lgRaw">surowa wartość</span></span><span><i style="background:#f97316"></i><span data-t="lgCal">po profilu</span></span><span><i style="background:rgba(249,115,22,.5)"></i><span data-t="lgTr">ślad ruchu</span></span></div>
       </div>
       <div class="card"><h3 data-t="raw">Surowe osie</h3><div id="axes"></div>
         <div class="pills"><button class="btn sm" data-vib="strong" data-t="vS">Silnik mocny</button><button class="btn sm" data-vib="weak" data-t="vW">Silnik słaby</button><button class="btn sm" data-vib="both" data-t="vB">Oba silniki</button></div>
@@ -413,9 +413,9 @@ var ZM=1;function draw(cv,rawx,rawy,cx,cy,rim,dz){const c=cv.getContext('2d'),W=
  c.strokeStyle=line;c.lineWidth=1.5;c.beginPath();c.arc(o,o,R,0,7);c.stroke();c.beginPath();c.moveTo(o-R,o);c.lineTo(o+R,o);c.moveTo(o,o-R);c.lineTo(o,o+R);c.stroke();
  if(dz){c.setLineDash([4,4]);c.beginPath();c.arc(o,o,Math.min(R,R*dz*Z),0,7);c.stroke();c.setLineDash([])}
  if(rim&&Z===1){c.strokeStyle='#2f6b3a';c.lineWidth=2;c.beginPath();rim.forEach((r,i)=>{const a=i/rim.length*Math.PI*2,x=o+Math.cos(a)*r*R,y=o+Math.sin(a)*r*R;i?c.lineTo(x,y):c.moveTo(x,y)});c.closePath();c.stroke()}
- const tr=TR[cv.id];if(tr&&tr.length>1){c.strokeStyle='rgba(240,138,36,.5)';c.lineWidth=2;c.lineJoin='round';c.beginPath();tr.forEach((p,i)=>{const X=o+Math.max(-1,Math.min(1,p[0]*Z))*R,Y=o+Math.max(-1,Math.min(1,p[1]*Z))*R;i?c.lineTo(X,Y):c.moveTo(X,Y)});c.stroke()}
+ const tr=TR[cv.id];if(tr&&tr.length>1){c.strokeStyle='rgba(249,115,22,.5)';c.lineWidth=2;c.lineJoin='round';c.beginPath();tr.forEach((p,i)=>{const X=o+Math.max(-1,Math.min(1,p[0]*Z))*R,Y=o+Math.max(-1,Math.min(1,p[1]*Z))*R;i?c.lineTo(X,Y):c.moveTo(X,Y)});c.stroke()}
  const dot=(x,y,col,rad)=>{c.fillStyle=col;c.beginPath();c.arc(o+Math.max(-1,Math.min(1,x*Z))*R,o+Math.max(-1,Math.min(1,y*Z))*R,rad,0,7);c.fill()};if(Z>1){c.fillStyle=ink;c.font='12px system-ui';c.fillText('×'+Z,8,16)}
- dot(rawx,rawy,'#4cc35f',9);if(cx!=null)dot(cx,cy,'#f08a24',6)}
+ dot(rawx,rawy,'#4cc35f',9);if(cx!=null)dot(cx,cy,'#f97316',6)}
 
 $('#zoomBtn').onclick=e=>{ZM=ZM===1?10:1;e.target.setAttribute('aria-pressed',ZM>1);e.target.textContent=ZM>1?'Zoom ×1':'Zoom ×10';TR.cvL.length=0;TR.cvR.length=0};
 // ---- kreator ----
@@ -656,7 +656,7 @@ $('#logClr').onclick=()=>{LOG.length=0;$('#wizLog').innerHTML=''};
 function covDraw(cv,bk){const c=cv.getContext('2d'),W=cv.width,o=W/2,R=W/2-12;c.clearRect(0,0,W,W);
  const line=getComputedStyle(document.body).getPropertyValue('--line')||'#ccc';
  for(let i=0;i<36;i++){const a0=i/36*Math.PI*2,a1=(i+1)/36*Math.PI*2,v=bk?bk[i]:0;c.beginPath();c.moveTo(o,o);c.arc(o,o,R*(.35+.65*Math.min(1,v)),a0,a1);c.closePath();
-  c.fillStyle=v>.5?'rgba(76,195,95,.75)':v>0?'rgba(240,138,36,.55)':'rgba(128,128,128,.12)';c.fill();c.strokeStyle='rgba(128,128,128,.35)';c.lineWidth=1;c.stroke()}
+  c.fillStyle=v>.5?'rgba(76,195,95,.75)':v>0?'rgba(249,115,22,.55)':'rgba(128,128,128,.12)';c.fill();c.strokeStyle='rgba(128,128,128,.35)';c.lineWidth=1;c.stroke()}
  c.strokeStyle='rgba(128,128,128,.6)';c.lineWidth=1.5;c.beginPath();c.arc(o,o,R,0,7);c.stroke()}
 const circErr=C.circErr;
 function circRow(bk){const e=bk?circErr(bk):null;return e==null?rowS(X('Okrągłość (błąd)','Roundness (error)'),'–'):rowS(X('Okrągłość (błąd)','Roundness (error)'),e.toFixed(1)+'% '+(e<5?X('dobra','good'):e<10?X('średnia','fair'):X('duża odchyłka','high deviation')),e<5?'good':e<10?'':'bad')}
@@ -732,8 +732,8 @@ function renderLearn(){const g=cur(),all=histAll();$('#lrnN').textContent=all.le
  tips.hidden=!msgs.length;tips.innerHTML=msgs.join('<br>');drawLrn(h.map(r=>r.s));$('#lrnSend').disabled=!$('#lrnOk').checked||!h.length}
 function drawLrn(v){const cv=$('#lrnCv'),c=cv.getContext('2d'),W=cv.width,H=cv.height;c.clearRect(0,0,W,H);c.strokeStyle='rgba(128,128,128,.3)';c.lineWidth=1;c.font='12px system-ui';c.fillStyle='rgba(128,128,128,.8)';
  for(const y of[0,50,100]){const Y=H-20-(H-40)*y/100;c.beginPath();c.moveTo(34,Y);c.lineTo(W-10,Y);c.stroke();c.fillText(y,6,Y+4)}
- if(!v.length)return;const step=v.length>1?(W-54)/(v.length-1):0;c.strokeStyle='#f08a24';c.lineWidth=3;c.beginPath();v.forEach((s,i)=>{const X0=v.length>1?40+i*step:W/2,Y=H-20-(H-40)*s/100;i?c.lineTo(X0,Y):c.moveTo(X0,Y)});c.stroke();
- c.fillStyle='#f08a24';v.forEach((s,i)=>{const X0=v.length>1?40+i*step:W/2,Y=H-20-(H-40)*s/100;c.beginPath();c.arc(X0,Y,5,0,7);c.fill()})}
+ if(!v.length)return;const step=v.length>1?(W-54)/(v.length-1):0;c.strokeStyle='#f97316';c.lineWidth=3;c.beginPath();v.forEach((s,i)=>{const X0=v.length>1?40+i*step:W/2,Y=H-20-(H-40)*s/100;i?c.lineTo(X0,Y):c.moveTo(X0,Y)});c.stroke();
+ c.fillStyle='#f97316';v.forEach((s,i)=>{const X0=v.length>1?40+i*step:W/2,Y=H-20-(H-40)*s/100;c.beginPath();c.arc(X0,Y,5,0,7);c.fill()})}
 $('#lrnOk').onchange=renderLearn;
 $('#lrnClr').onclick=()=>{const g=cur();if(!confirm(X('Usunąć całą historię kalibracji?','Delete the whole calibration history?')))return;try{localStorage.removeItem(HK)}catch(e){}renderLearn()};
 $('#lrnSend').onclick=()=>{const g=cur();if(!g||!$('#lrnOk').checked)return;const model=modelKey(g),h=learnFor(model).slice(-5);if(!h.length)return;
@@ -794,7 +794,7 @@ if(window.pakerPad)(async()=>{let r=null;try{r=await pakerPad.call('load')}catch
  $('#dkProf').onclick=()=>{const g=cur(),k=g&&dkKind(g);if(!k||!prof||!prof.L){dkSay(X('Najpierw podłącz i skalibruj pad Xbox, DualShock 4 albo DualSense.','First connect and calibrate an Xbox, DualShock 4 or DualSense pad.'),5000);return}DK.cfg.cal={...DK.cfg.cal,[k]:{L:strip(prof.L),R:strip(prof.R)}};dkSave(X('Pad w Windowsie używa teraz Twojego profilu kalibracji.','The pad in Windows now uses your calibration profile.'))};
  document.querySelector('[data-tab=desk]').addEventListener('click',dkWakeLoad);if(!$('#p-desk').hidden)dkWakeLoad();setInterval(dkCapStep,40);
  setInterval(async()=>{if(document.hidden)return;try{DK.st=await pakerPad.call('status')||DK.st}catch(e){}},20000);addEventListener('gamepadconnected',async()=>{try{DK.st=await pakerPad.call('status')||DK.st}catch(e){}})})();
-const APP_VERSION='0.5.0';
+const APP_VERSION='0.5.1';
 function openFeedback(){const p=/Electron/.test(navigator.userAgent)?'Windows':'Web';window.open('https://pakersoft.com/feedback/index.html#app=gamepad-calibration&version='+APP_VERSION+'&platform='+p+'&lang='+((window.PakerI18n?PakerI18n.lang:L)==='pl'?'pl':'en'),'_blank','noopener')}
 $('#fbBtn').onclick=openFeedback;
 

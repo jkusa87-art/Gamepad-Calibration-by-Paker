@@ -56,7 +56,7 @@ ipcMain.handle('pad', (e, op, data) => {
 });
 function createWindow() {
   win = new BrowserWindow({
-    width: 1100, height: 860, minWidth: 700, minHeight: 600, backgroundColor: '#f7f5f2',
+    width: 1100, height: 860, minWidth: 700, minHeight: 600, backgroundColor: '#f6f7fa',
     title: 'Gamepad Calibration by Paker', icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });

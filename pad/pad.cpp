@@ -200,7 +200,7 @@ static LRESULT CALLBACK panelProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_ERASEBKGND) return 1;
     if (m != WM_PAINT) return DefWindowProcW(h, m, w, l);
     PAINTSTRUCT ps; HDC dc = BeginPaint(h, &ps); RECT r; GetClientRect(h, &r); HDC mem = CreateCompatibleDC(dc); HBITMAP bmp = CreateCompatibleBitmap(dc, r.right, r.bottom); HGDIOBJ ob = SelectObject(mem, bmp);
-    HBRUSH bg = CreateSolidBrush(RGB(30, 28, 26)), hot = CreateSolidBrush(RGB(240, 138, 36)); FillRect(mem, &r, bg); SetBkMode(mem, TRANSPARENT);
+    HBRUSH bg = CreateSolidBrush(RGB(20, 27, 42)), hot = CreateSolidBrush(RGB(249, 115, 22)); FillRect(mem, &r, bg); SetBkMode(mem, TRANSPARENT);
     HFONT f = CreateFontW(-unit(20), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI"); HGDIOBJ of = SelectObject(mem, f);
     if (!note.empty()) { SetTextColor(mem, RGB(255, 255, 255)); DrawTextW(mem, note.c_str(), -1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS); }
     else for (int i = 0; i < MENUN; i++) {
