@@ -794,7 +794,7 @@ if(window.pakerPad)(async()=>{let r=null;try{r=await pakerPad.call('load')}catch
  $('#dkProf').onclick=()=>{const g=cur(),k=g&&dkKind(g);if(!k||!prof||!prof.L){dkSay(X('Najpierw podłącz i skalibruj pad Xbox, DualShock 4 albo DualSense.','First connect and calibrate an Xbox, DualShock 4 or DualSense pad.'),5000);return}DK.cfg.cal={...DK.cfg.cal,[k]:{L:strip(prof.L),R:strip(prof.R)}};dkSave(X('Pad w Windowsie używa teraz Twojego profilu kalibracji.','The pad in Windows now uses your calibration profile.'))};
  document.querySelector('[data-tab=desk]').addEventListener('click',dkWakeLoad);if(!$('#p-desk').hidden)dkWakeLoad();setInterval(dkCapStep,40);
  setInterval(async()=>{if(document.hidden)return;try{DK.st=await pakerPad.call('status')||DK.st}catch(e){}},20000);addEventListener('gamepadconnected',async()=>{try{DK.st=await pakerPad.call('status')||DK.st}catch(e){}})})();
-const APP_VERSION='0.5.1';
+const APP_VERSION='0.5.2';
 function openFeedback(){const p=/Electron/.test(navigator.userAgent)?'Windows':'Web';window.open('https://pakersoft.com/feedback/index.html#app=gamepad-calibration&version='+APP_VERSION+'&platform='+p+'&lang='+((window.PakerI18n?PakerI18n.lang:L)==='pl'?'pl':'en'),'_blank','noopener')}
 $('#fbBtn').onclick=openFeedback;
 
